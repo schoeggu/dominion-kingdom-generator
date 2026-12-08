@@ -995,13 +995,61 @@ main.container {
   overflow-y: auto;
 }
 
-/* Card Preview Modes (Art-Only, Text-Only, Card Rules) */
+/* Card Preview Modes (Runtime CSS Art-Only Cropping, Text-Only, Card Rules) */
 .card-art-wrap.art-only {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 5 / 4;
+}
+
+.card-art-wrap.art-only img {
+  position: absolute !important;
+  width: 117.65%;
+  height: auto;
+  max-width: none;
+  left: -8.82%;
+  top: -29.4%;
+  object-fit: unset;
 }
 
 .landscape-art-wrap.art-only {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2.8 / 1;
+}
+
+.landscape-art-wrap.art-only img {
+  position: absolute !important;
+  width: 115%;
+  height: auto;
+  max-width: none;
+  left: -7.5%;
+  top: -31.2%;
+  object-fit: unset;
+}
+
+/* Collapsible Expansions & Display Preferences */
+.expansions-body {
+  margin-bottom: 12px;
+}
+
+.expansions-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.collapsible-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.display-prefs-body {
+  margin-top: 10px;
+}
+
+.display-prefs-row {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
 }
 
 .card-tile.mode-none,

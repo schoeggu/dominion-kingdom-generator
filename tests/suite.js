@@ -92,8 +92,8 @@ window.DOMINION_TESTS = (function () {
             assert(c.name && c.name.en && c.name.de, `${sid}/${c.shortId}: missing EN/DE name`);
             assert(c.cost && typeof c.cost.coins === "number", `${sid}/${c.shortId}: invalid cost`);
             assert(Array.isArray(c.types) && c.types.length > 0, `${sid}/${c.shortId}: missing types`);
-            assert(typeof c.img === "string" && c.img.startsWith("assets/cards/"), `${sid}/${c.shortId}: expected local card img`);
-            assert(typeof c.art === "string" && c.art.startsWith("assets/art/"), `${sid}/${c.shortId}: expected local art img`);
+            assert(typeof c.img === "string" && c.img.startsWith("https://"), `${sid}/${c.shortId}: expected upstream card img URL`);
+            assert(!("art" in c), `${sid}/${c.shortId}: pre-cropped art field should be omitted`);
             assert(c.text && c.text.en && c.text.de, `${sid}/${c.shortId}: missing EN/DE rules text`);
           }
           const seenLs = new Set();
@@ -102,8 +102,8 @@ window.DOMINION_TESTS = (function () {
             assert(!seenLs.has(l.shortId), `${sid}: duplicate landscape shortId ${l.shortId}`);
             seenLs.add(l.shortId);
             assert(l.name && l.name.en && l.name.de, `${sid}/${l.shortId}: missing EN/DE name`);
-            assert(typeof l.img === "string" && l.img.startsWith("assets/cards/"), `${sid}/${l.shortId}: expected local landscape img`);
-            assert(typeof l.art === "string" && l.art.startsWith("assets/art/"), `${sid}/${l.shortId}: expected local landscape art`);
+            assert(typeof l.img === "string" && l.img.startsWith("https://"), `${sid}/${l.shortId}: expected upstream landscape img URL`);
+            assert(!("art" in l), `${sid}/${l.shortId}: pre-cropped art field should be omitted`);
             assert(l.text && l.text.en && l.text.de, `${sid}/${l.shortId}: missing landscape EN/DE rules text`);
           }
         }
@@ -570,6 +570,38 @@ window.DOMINION_TESTS = (function () {
         assertEqual(decoded.usePlatinumColony, true, "Platinum preserved in hash");
         assertEqual(decoded.useShelters, true, "Shelters preserved in hash");
         assertEqual(S.decodeKingdomHash("#invalid"), null, "invalid hash returns null");
+      });
+
+      test("user preferences (expansions, editions 1E/2E/both, promos, display options) persist cleanly", () => {
+        if (typeof localStorage === "undefined") return;
+        const prev = localStorage.getItem("dominion_gen_settings_v1");
+        try {
+          localStorage.removeItem("dominion_gen_settings_v1");
+          const settings = S.loadSettings();
+          settings.lang = "de";
+          settings.selection.base = { enabled: true, edition: "1E" };
+          settings.selection.seaside = { enabled: true, edition: "both" };
+          settings.selection.prosperity = { enabled: false, edition: "2E" };
+          settings.selection.promos = { enabled: true, edition: "1E" };
+          settings.enabledPromos = ["blackmarket", "saunaavanto"];
+          settings.options.imageMode = "art";
+          settings.options.showCardText = true;
+          S.saveSettings(settings);
+
+          const loaded = S.loadSettings();
+          assertEqual(loaded.lang, "de", "lang persisted");
+          assertEqual(loaded.selection.base.enabled, true, "base enabled persisted");
+          assertEqual(loaded.selection.base.edition, "1E", "base 1E persisted");
+          assertEqual(loaded.selection.seaside.edition, "both", "seaside both persisted");
+          assertEqual(loaded.selection.prosperity.enabled, false, "prosperity disabled persisted");
+          assertEqual(loaded.selection.promos.enabled, true, "promos enabled persisted");
+          assertEqual(JSON.stringify(loaded.enabledPromos), JSON.stringify(["blackmarket", "saunaavanto"]), "selected promos persisted");
+          assertEqual(loaded.options.imageMode, "art", "imageMode persisted");
+          assertEqual(loaded.options.showCardText, true, "showCardText persisted");
+        } finally {
+          if (prev === null) localStorage.removeItem("dominion_gen_settings_v1");
+          else localStorage.setItem("dominion_gen_settings_v1", prev);
+        }
       });
     });
 

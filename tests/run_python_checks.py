@@ -37,12 +37,11 @@ if m:
         all(len(data["sets"][s]["cards"]) == 13 for s in ("cornucopia", "cornucopia2", "guilds", "guilds2")),
     )
     check(
-        "All cards, landscapes, and boons have EN & DE names and local WebP img & art paths",
+        "All cards, landscapes, and boons have EN & DE names, EN & DE rules text, and upstream img URLs",
         all(
             item.get("name", {}).get("en")
             and item.get("name", {}).get("de")
-            and str(item.get("img", "")).startswith("assets/cards/")
-            and str(item.get("art", "")).startswith("assets/art/")
+            and str(item.get("img", "")).startswith("https://")
             and bool(item.get("text", {}).get("en"))
             and bool(item.get("text", {}).get("de"))
             for s in data["sets"].values()
@@ -53,33 +52,24 @@ if m:
     missing_media = []
     for s in data["sets"].values():
         for item in s.get("cards", []) + s.get("landscapes", []) + s.get("boons", []):
-            for key in ("img", "art"):
-                rel = item.get(key)
-                if rel and not (ROOT / rel).exists():
-                    missing_media.append(rel)
+            img = item.get("img", "")
+            if not (isinstance(img, str) and img.startswith("https://raw.githubusercontent.com/blakevanlan/KingdomCreator/")):
+                missing_media.append(f"{item.get('id')}: {img}")
+            if "art" in item:
+                missing_media.append(f"{item.get('id')}: unexpected pre-cropped 'art' field")
     check(
-        "Every referenced card & art WebP exists on disk",
+        "Every card, landscape & boon uses upstream runtime image URL (no pre-cropped 'art')",
         not missing_media,
-        f"{len(missing_media)} missing (e.g. {missing_media[:5]})",
+        f"{len(missing_media)} invalid (e.g. {missing_media[:5]})",
     )
 
-    missing_set_icons = [
-        f"assets/icons/set_{g['id']}.webp"
-        for g in data["groups"]
-        if not (ROOT / "assets" / "icons" / f"set_{g['id']}.webp").exists()
-    ]
-    check("All 18 expansion icons exist locally", not missing_set_icons, f"missing: {missing_set_icons}")
+    check("No bundled assets/ directory exists in repo", not (ROOT / "assets").exists(), "assets/ should be removed")
 
-# 2. Zero external image URLs in runtime JS files, and all referenced local assets exist
+# 2. Zero stale local assets/ references in runtime JS files
 for js_rel in ("js/components.js", "js/app.js"):
     js_text = (ROOT / js_rel).read_text(encoding="utf-8")
-    ext_imgs = re.findall(r"https?://[^\s\"'`]+\.(?:png|jpg|jpeg|webp|svg)", js_text, re.I)
-    check(f"{js_rel} has zero external image URLs", not ext_imgs, f"found: {ext_imgs[:3]}")
-
-    # Check literal assets/... references (excluding template interpolation ${...})
-    asset_refs = re.findall(r'assets/[A-Za-z0-9_./-]+\.(?:webp|svg|png|jpg)', js_text)
-    missing_refs = sorted({r for r in asset_refs if not (ROOT / r).exists()})
-    check(f"{js_rel} literal assets/ references exist", not missing_refs, f"missing: {missing_refs[:5]}")
+    stale_refs = re.findall(r'assets/[A-Za-z0-9_./-]+', js_text)
+    check(f"{js_rel} has zero local assets/ references", not stale_refs, f"found: {stale_refs[:5]}")
 
 # 3. All local <script src="..."> and <link href="..."> in index.html & tests/index.html exist
 for html_rel in ("index.html", "tests/index.html"):
@@ -93,8 +83,8 @@ for html_rel in ("index.html", "tests/index.html"):
     ]
     check(f"{html_rel} local asset references exist", not missing, f"missing: {missing}")
 
-# 4. Python build/fetch scripts compile cleanly
-for script_rel in ("scripts/build_data.py", "scripts/fetch_assets.py"):
+# 4. Python build script compiles cleanly
+for script_rel in ("scripts/build_data.py",):
     try:
         py_compile.compile(str(ROOT / script_rel), doraise=True)
         check(f"{script_rel} compiles cleanly", True)

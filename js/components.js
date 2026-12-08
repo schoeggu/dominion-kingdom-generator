@@ -113,234 +113,257 @@ window.DOMINION_COMPONENTS = (function () {
     ])
   };
 
-  const COMP = "assets/components";
-  const ICON = "assets/icons";
+  const KC_IMG = "https://raw.githubusercontent.com/blakevanlan/KingdomCreator/master/docs/img";
+  const KC_CARDS = `${KC_IMG}/cards`;
+  const KC_SET = `${KC_IMG}/Templates-set`;
+  const KC_EL = `${KC_IMG}/elements`;
 
-  // Local icon image for each component (replaces emoji placeholders)
+  const CUBE_SVG_URI =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<polygon points="32,8 56,21 32,34 8,21" fill="#3b82f6" stroke="#93c5fd" stroke-width="1.5"/>' +
+      '<polygon points="8,21 32,34 32,56 8,43" fill="#2563eb" stroke="#60a5fa" stroke-width="1.2"/>' +
+      '<polygon points="56,21 32,34 32,56 56,43" fill="#1e40af" stroke="#3b82f6" stroke-width="1.2"/>' +
+      "</svg>"
+    );
+
+  const BLACKMARKET_SVG_URI =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect x="10" y="6" width="34" height="48" rx="4" fill="#1e2436" stroke="#d4a84b" stroke-width="2.2" transform="rotate(-8 27 30)"/>' +
+      '<rect x="20" y="10" width="34" height="48" rx="4" fill="#141926" stroke="#f0c869" stroke-width="2.2" transform="rotate(6 37 34)"/>' +
+      '<circle cx="37" cy="34" r="9" fill="none" stroke="#d4a84b" stroke-width="2"/>' +
+      '<text x="37" y="39" text-anchor="middle" font-family="Georgia,serif" font-size="14" font-weight="bold" fill="#f0c869">?</text>' +
+      "</svg>"
+    );
+
+  // Runtime upstream icon image for each component
   const COMPONENT_ICONS = {
-    "platinum-colony": `${ICON}/set_prosperity.webp`,
-    "shelters": `${ICON}/set_darkages.webp`,
-    "potions": `${ICON}/potion.webp`,
-    "debt-tokens": `${ICON}/debt.webp`,
-    "coffers": `${ICON}/coin.webp`,
-    "villagers": `${ICON}/set_renaissance.webp`,
-    "vp-tokens": `${ICON}/vp.webp`,
-    "loot-deck": `${ICON}/set_plunder.webp`,
-    "native-village-mat": `${ICON}/set_seaside.webp`,
-    "island-mat": `${ICON}/set_seaside.webp`,
-    "pirate-ship-mat": `${ICON}/set_seaside.webp`,
-    "embargo-tokens": `${COMP}/token_embargo.webp`,
-    "trade-route-mat": `${ICON}/coin.webp`,
-    "ruins": `${ICON}/set_darkages.webp`,
-    "spoils": `${ICON}/coin.webp`,
-    "madman": `${ICON}/set_darkages.webp`,
-    "mercenary": `${ICON}/set_darkages.webp`,
-    "prizes": `${ICON}/set_cornucopia.webp`,
-    "rewards": `${ICON}/set_cornucopia.webp`,
-    "tavern-mat": `${ICON}/set_adventures.webp`,
-    "page-line": `${ICON}/set_adventures.webp`,
-    "peasant-line": `${ICON}/set_adventures.webp`,
-    "journey-token": `${COMP}/token_journey.webp`,
-    "minus-card-token": `${COMP}/token_minus_card.webp`,
-    "minus-coin-token": `${COMP}/token_minus_coin.webp`,
-    "adventure-plus-tokens": `${COMP}/token_plus_card.webp`,
-    "boons": `${ICON}/set_nocturne.webp`,
-    "will-o-wisp": `${ICON}/set_nocturne.webp`,
-    "hexes": `${ICON}/set_nocturne.webp`,
-    "wish": `${ICON}/set_nocturne.webp`,
-    "bat": `${ICON}/set_nocturne.webp`,
-    "imp": `${ICON}/set_nocturne.webp`,
-    "ghost": `${ICON}/set_nocturne.webp`,
-    "zombies": `${ICON}/set_nocturne.webp`,
-    "lost-in-the-woods": `${ICON}/set_nocturne.webp`,
-    "black-market-deck": `${ICON}/blackmarket.svg`,
-    "wooden-cubes": `${ICON}/cube.svg`,
-    "horses": `${ICON}/set_menagerie.webp`,
-    "exile-mat": `${ICON}/set_menagerie.webp`,
-    "favors": `${ICON}/set_allies.webp`,
-    "sun-tokens": `${ICON}/sun.webp`
+    "platinum-colony": `${KC_SET}/prosperity-small.png`,
+    "shelters": `${KC_SET}/darkages-small.png`,
+    "potions": `${KC_EL}/potion.png`,
+    "debt-tokens": `${KC_EL}/debt_130.png`,
+    "coffers": `${KC_EL}/coin.png`,
+    "villagers": `${KC_SET}/renaissance-small.png`,
+    "vp-tokens": `${KC_EL}/victory_130.png`,
+    "loot-deck": `${KC_SET}/plunder-small.png`,
+    "native-village-mat": `${KC_SET}/seaside-small.png`,
+    "island-mat": `${KC_SET}/seaside-small.png`,
+    "pirate-ship-mat": `${KC_SET}/seaside-small.png`,
+    "embargo-tokens": `${KC_CARDS}/seaside/seaside_other_EmbargoTokens.jpg`,
+    "trade-route-mat": `${KC_EL}/coin.png`,
+    "ruins": `${KC_SET}/darkages-small.png`,
+    "spoils": `${KC_EL}/coin.png`,
+    "madman": `${KC_SET}/darkages-small.png`,
+    "mercenary": `${KC_SET}/darkages-small.png`,
+    "prizes": `${KC_SET}/cornucopia-small.png`,
+    "rewards": `${KC_SET}/cornucopia-small.png`,
+    "tavern-mat": `${KC_SET}/adventures-small.png`,
+    "page-line": `${KC_SET}/adventures-small.png`,
+    "peasant-line": `${KC_SET}/adventures-small.png`,
+    "journey-token": `${KC_CARDS}/adventures/adventures_other_Journey_token.jpg`,
+    "minus-card-token": `${KC_CARDS}/adventures/adventures_other_MinusCard_token.jpg`,
+    "minus-coin-token": `${KC_CARDS}/adventures/adventures_other_MinusCoin_token.jpg`,
+    "adventure-plus-tokens": `${KC_CARDS}/adventures/adventures_other_Card_token.jpg`,
+    "boons": `${KC_SET}/nocturne-small.png`,
+    "will-o-wisp": `${KC_SET}/nocturne-small.png`,
+    "hexes": `${KC_SET}/nocturne-small.png`,
+    "wish": `${KC_SET}/nocturne-small.png`,
+    "bat": `${KC_SET}/nocturne-small.png`,
+    "imp": `${KC_SET}/nocturne-small.png`,
+    "ghost": `${KC_SET}/nocturne-small.png`,
+    "zombies": `${KC_SET}/nocturne-small.png`,
+    "lost-in-the-woods": `${KC_SET}/nocturne-small.png`,
+    "black-market-deck": BLACKMARKET_SVG_URI,
+    "wooden-cubes": CUBE_SVG_URI,
+    "horses": `${KC_SET}/menagerie-small.png`,
+    "exile-mat": `${KC_SET}/menagerie-small.png`,
+    "favors": `${KC_SET}/allies-small.png`,
+    "sun-tokens": `${KC_EL}/rsun.png`
   };
 
   function iconForComponent(id) {
     if (COMPONENT_ICONS[id]) return COMPONENT_ICONS[id];
-    if (id.startsWith("heirloom-")) return `${ICON}/set_nocturne.webp`;
-    if (id.startsWith("artifact-")) return `${ICON}/set_renaissance.webp`;
-    return `${ICON}/coin.webp`;
+    if (id.startsWith("heirloom-")) return `${KC_SET}/nocturne-small.png`;
+    if (id.startsWith("artifact-")) return `${KC_SET}/renaissance-small.png`;
+    return `${KC_EL}/coin.png`;
   }
 
-  // Local card, mat, and token artwork for additional components
+  // Runtime upstream card, mat, and token artwork for additional components
   const COMPONENT_CARD_IMAGES = {
     "platinum-colony": [
-      { name: { en: "Platinum", de: "Platin" }, img: `${COMP}/platinum.webp` },
-      { name: { en: "Colony", de: "Kolonie" }, img: `${COMP}/colony.webp` }
+      { name: { en: "Platinum", de: "Platin" }, img: `${KC_CARDS}/prosperity/prosperity_platinum.jpg` },
+      { name: { en: "Colony", de: "Kolonie" }, img: `${KC_CARDS}/prosperity/prosperity_colony.jpg` }
     ],
     "shelters": [
-      { name: { en: "Hovel", de: "Hütte" }, img: `${COMP}/hovel.webp` },
-      { name: { en: "Necropolis", de: "Nekropole" }, img: `${COMP}/necropolis.webp` },
-      { name: { en: "Overgrown Estate", de: "Verfallenes Anwesen" }, img: `${COMP}/overgrownestate.webp` }
+      { name: { en: "Hovel", de: "Hütte" }, img: `${KC_CARDS}/darkages/darkages_hovel.jpg` },
+      { name: { en: "Necropolis", de: "Nekropole" }, img: `${KC_CARDS}/darkages/darkages_necropolis.jpg` },
+      { name: { en: "Overgrown Estate", de: "Verfallenes Anwesen" }, img: `${KC_CARDS}/darkages/darkages_overgrownestate.jpg` }
     ],
     "potions": [
-      { name: { en: "Potion", de: "Trank" }, img: `${COMP}/potion_card.webp` }
+      { name: { en: "Potion", de: "Trank" }, img: `${KC_CARDS}/alchemy/alchemy_potion.jpg` }
     ],
     "coffers": [
-      { name: { en: "Coffers Mat", de: "Taler-Tableau" }, img: `${COMP}/mat_coffers.webp`, isLandscape: true }
+      { name: { en: "Coffers Mat", de: "Taler-Tableau" }, img: `${KC_CARDS}/guilds/guilds_other_Coffers_mat.jpg`, isLandscape: true }
     ],
     "villagers": [
-      { name: { en: "Coffers / Villagers Mat", de: "Taler- / Dorfbewohner-Tableau" }, img: `${COMP}/mat_coffers_villagers.webp`, isLandscape: true }
+      { name: { en: "Coffers / Villagers Mat", de: "Taler- / Dorfbewohner-Tableau" }, img: `${KC_CARDS}/renaissance/renaissance_other_CoffersVillagers_Mat.jpg`, isLandscape: true }
     ],
     "loot-deck": [
-      { name: { en: "Jewels", de: "Juwelen" }, img: `${COMP}/loot_jewels.webp` },
-      { name: { en: "Amphora", de: "Amphore" }, img: `${COMP}/loot_amphora.webp` },
-      { name: { en: "Doubloons", de: "Dublonen" }, img: `${COMP}/loot_doubloons.webp` }
+      { name: { en: "Jewels", de: "Juwelen" }, img: `${KC_CARDS}/plunder/plunder_jewels.jpg` },
+      { name: { en: "Amphora", de: "Amphore" }, img: `${KC_CARDS}/plunder/plunder_amphora.jpg` },
+      { name: { en: "Doubloons", de: "Dublonen" }, img: `${KC_CARDS}/plunder/plunder_doubloons.jpg` }
     ],
     "native-village-mat": [
-      { name: { en: "Native Village Mat", de: "Eingeborenendorf-Tableau" }, img: `${COMP}/mat_nativevillage.webp`, isLandscape: true }
+      { name: { en: "Native Village Mat", de: "Eingeborenendorf-Tableau" }, img: `${KC_CARDS}/seaside/seaside_other_Native_Village_mat.jpg`, isLandscape: true }
     ],
     "island-mat": [
-      { name: { en: "Island Mat", de: "Insel-Tableau" }, img: `${COMP}/mat_island.webp`, isLandscape: true }
+      { name: { en: "Island Mat", de: "Insel-Tableau" }, img: `${KC_CARDS}/seaside/seaside_other_Island_mat.jpg`, isLandscape: true }
     ],
     "pirate-ship-mat": [
-      { name: { en: "Pirate Ship Mat", de: "Piratenschiff-Tableau" }, img: `${COMP}/mat_pirateship.webp`, isLandscape: true }
+      { name: { en: "Pirate Ship Mat", de: "Piratenschiff-Tableau" }, img: `${KC_CARDS}/seaside/seaside_other_Pirate_Ship_mat.jpg`, isLandscape: true }
     ],
     "embargo-tokens": [
-      { name: { en: "Embargo Tokens", de: "Embargo-Marker" }, img: `${COMP}/token_embargo.webp`, isLandscape: true }
+      { name: { en: "Embargo Tokens", de: "Embargo-Marker" }, img: `${KC_CARDS}/seaside/seaside_other_EmbargoTokens.jpg`, isLandscape: true }
     ],
     "trade-route-mat": [
-      { name: { en: "Trade Route Mat", de: "Handelsroute-Tableau" }, img: `${COMP}/mat_traderoute.webp`, isLandscape: true }
+      { name: { en: "Trade Route Mat", de: "Handelsroute-Tableau" }, img: `${KC_CARDS}/prosperity/prosperity_other_Trade_Route_mat.jpg`, isLandscape: true }
     ],
     "ruins": [
-      { name: { en: "Ruined Library", de: "Verfallene Bibliothek" }, img: `${COMP}/ruinedlibrary.webp` },
-      { name: { en: "Ruined Market", de: "Verfallener Markt" }, img: `${COMP}/ruinedmarket.webp` },
-      { name: { en: "Ruined Village", de: "Verfallenes Dorf" }, img: `${COMP}/ruinedvillage.webp` }
+      { name: { en: "Ruined Library", de: "Verfallene Bibliothek" }, img: `${KC_CARDS}/darkages/darkages_ruinedlibrary.jpg` },
+      { name: { en: "Ruined Market", de: "Verfallener Markt" }, img: `${KC_CARDS}/darkages/darkages_ruinedmarket.jpg` },
+      { name: { en: "Ruined Village", de: "Verfallenes Dorf" }, img: `${KC_CARDS}/darkages/darkages_ruinedvillage.jpg` }
     ],
     "spoils": [
-      { name: { en: "Spoils", de: "Beute" }, img: `${COMP}/spoils.webp` }
+      { name: { en: "Spoils", de: "Beute" }, img: `${KC_CARDS}/darkages/darkages_spoils.jpg` }
     ],
     "madman": [
-      { name: { en: "Madman", de: "Verrückter" }, img: `${COMP}/madman.webp` }
+      { name: { en: "Madman", de: "Verrückter" }, img: `${KC_CARDS}/darkages/darkages_madman.jpg` }
     ],
     "mercenary": [
-      { name: { en: "Mercenary", de: "Söldner" }, img: `${COMP}/mercenary.webp` }
+      { name: { en: "Mercenary", de: "Söldner" }, img: `${KC_CARDS}/darkages/darkages_mercenary.jpg` }
     ],
     "prizes": [
-      { name: { en: "Bag of Gold", de: "Sack voller Gold" }, img: `${COMP}/bagofgold.webp` },
-      { name: { en: "Diadem", de: "Diadem" }, img: `${COMP}/diadem.webp` },
-      { name: { en: "Followers", de: "Gefolge" }, img: `${COMP}/followers.webp` },
-      { name: { en: "Princess", de: "Prinzessin" }, img: `${COMP}/princess.webp` },
-      { name: { en: "Trusty Steed", de: "Streitross" }, img: `${COMP}/trustysteed.webp` }
+      { name: { en: "Bag of Gold", de: "Sack voller Gold" }, img: `${KC_CARDS}/cornucopia/cornucopia_bagofgold.jpg` },
+      { name: { en: "Diadem", de: "Diadem" }, img: `${KC_CARDS}/cornucopia/cornucopia_diadem.jpg` },
+      { name: { en: "Followers", de: "Gefolge" }, img: `${KC_CARDS}/cornucopia/cornucopia_followers.jpg` },
+      { name: { en: "Princess", de: "Prinzessin" }, img: `${KC_CARDS}/cornucopia/cornucopia_princess.jpg` },
+      { name: { en: "Trusty Steed", de: "Streitross" }, img: `${KC_CARDS}/cornucopia/cornucopia_trustysteed.jpg` }
     ],
     "rewards": [
-      { name: { en: "Coronet", de: "Coronet" }, img: `${COMP}/coronet.webp` },
-      { name: { en: "Courser", de: "Courser" }, img: `${COMP}/courser.webp` },
-      { name: { en: "Demesne", de: "Demesne" }, img: `${COMP}/demesne.webp` },
-      { name: { en: "Housecarl", de: "Housecarl" }, img: `${COMP}/housecarl.webp` },
-      { name: { en: "Huge Turnip", de: "Huge Turnip" }, img: `${COMP}/hugeturnip.webp` },
-      { name: { en: "Renown", de: "Renown" }, img: `${COMP}/renown.webp` }
+      { name: { en: "Coronet", de: "Coronet" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_coronet.jpg` },
+      { name: { en: "Courser", de: "Courser" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_courser.jpg` },
+      { name: { en: "Demesne", de: "Demesne" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_demesne.jpg` },
+      { name: { en: "Housecarl", de: "Housecarl" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_housecarl.jpg` },
+      { name: { en: "Huge Turnip", de: "Huge Turnip" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_hugeturnip.jpg` },
+      { name: { en: "Renown", de: "Renown" }, img: `${KC_CARDS}/guildscornucopia2add/guildscornucopia2add_renown.jpg` }
     ],
     "tavern-mat": [
-      { name: { en: "Tavern Mat", de: "Wirtshaus-Tableau" }, img: `${COMP}/mat_tavern.webp`, isLandscape: true }
+      { name: { en: "Tavern Mat", de: "Wirtshaus-Tableau" }, img: `${KC_CARDS}/adventures/adventures_other_Tavern_mat.jpg`, isLandscape: true }
     ],
     "page-line": [
-      { name: { en: "Treasure Hunter", de: "Schatzsucher" }, img: `${COMP}/treasurehunter.webp` },
-      { name: { en: "Warrior", de: "Krieger" }, img: `${COMP}/warrior.webp` },
-      { name: { en: "Hero", de: "Held" }, img: `${COMP}/hero.webp` },
-      { name: { en: "Champion", de: "Champion" }, img: `${COMP}/champion.webp` }
+      { name: { en: "Treasure Hunter", de: "Schatzsucher" }, img: `${KC_CARDS}/adventures/adventures_treasurehunter.jpg` },
+      { name: { en: "Warrior", de: "Krieger" }, img: `${KC_CARDS}/adventures/adventures_warrior.jpg` },
+      { name: { en: "Hero", de: "Held" }, img: `${KC_CARDS}/adventures/adventures_hero.jpg` },
+      { name: { en: "Champion", de: "Champion" }, img: `${KC_CARDS}/adventures/adventures_champion.jpg` }
     ],
     "peasant-line": [
-      { name: { en: "Soldier", de: "Soldat" }, img: `${COMP}/soldier.webp` },
-      { name: { en: "Fugitive", de: "Flüchtling" }, img: `${COMP}/fugitive.webp` },
-      { name: { en: "Disciple", de: "Schüler" }, img: `${COMP}/disciple.webp` },
-      { name: { en: "Teacher", de: "Lehrer" }, img: `${COMP}/teacher.webp` }
+      { name: { en: "Soldier", de: "Soldat" }, img: `${KC_CARDS}/adventures/adventures_soldier.jpg` },
+      { name: { en: "Fugitive", de: "Flüchtling" }, img: `${KC_CARDS}/adventures/adventures_fugitive.jpg` },
+      { name: { en: "Disciple", de: "Schüler" }, img: `${KC_CARDS}/adventures/adventures_disciple.jpg` },
+      { name: { en: "Teacher", de: "Lehrer" }, img: `${KC_CARDS}/adventures/adventures_teacher.jpg` }
     ],
     "journey-token": [
-      { name: { en: "Journey Token", de: "Reise-Marker" }, img: `${COMP}/token_journey.webp`, isLandscape: true }
+      { name: { en: "Journey Token", de: "Reise-Marker" }, img: `${KC_CARDS}/adventures/adventures_other_Journey_token.jpg`, isLandscape: true }
     ],
     "minus-card-token": [
-      { name: { en: "-1 Card Token", de: "-1-Karte-Marker" }, img: `${COMP}/token_minus_card.webp`, isLandscape: true }
+      { name: { en: "-1 Card Token", de: "-1-Karte-Marker" }, img: `${KC_CARDS}/adventures/adventures_other_MinusCard_token.jpg`, isLandscape: true }
     ],
     "minus-coin-token": [
-      { name: { en: "-$1 Coin Token", de: "-1-Geld-Marker" }, img: `${COMP}/token_minus_coin.webp`, isLandscape: true }
+      { name: { en: "-$1 Coin Token", de: "-1-Geld-Marker" }, img: `${KC_CARDS}/adventures/adventures_other_MinusCoin_token.jpg`, isLandscape: true }
     ],
     "adventure-plus-tokens": [
-      { name: { en: "+1 Card", de: "+1 Karte" }, img: `${COMP}/token_plus_card.webp`, isLandscape: true },
-      { name: { en: "+1 Action", de: "+1 Aktion" }, img: `${COMP}/token_plus_action.webp`, isLandscape: true },
-      { name: { en: "+1 Buy", de: "+1 Kauf" }, img: `${COMP}/token_plus_buy.webp`, isLandscape: true },
-      { name: { en: "+$1", de: "+1 Geld" }, img: `${COMP}/token_plus_coin.webp`, isLandscape: true }
+      { name: { en: "+1 Card", de: "+1 Karte" }, img: `${KC_CARDS}/adventures/adventures_other_Card_token.jpg`, isLandscape: true },
+      { name: { en: "+1 Action", de: "+1 Aktion" }, img: `${KC_CARDS}/adventures/adventures_other_Action_token.jpg`, isLandscape: true },
+      { name: { en: "+1 Buy", de: "+1 Kauf" }, img: `${KC_CARDS}/adventures/adventures_other_Buy_token.jpg`, isLandscape: true },
+      { name: { en: "+$1", de: "+1 Geld" }, img: `${KC_CARDS}/adventures/adventures_other_PlusCoin_token.jpg`, isLandscape: true }
     ],
     "boons": [
-      { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${COMP}/willowisp.webp` },
-      { name: { en: "The Sun's Gift", de: "Gabe der Sonne" }, img: `${COMP}/boon_thesunsgift.webp`, isLandscape: true }
+      { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${KC_CARDS}/nocturne/nocturne_willowisp.jpg` },
+      { name: { en: "The Sun's Gift", de: "Gabe der Sonne" }, img: `${KC_CARDS}/nocturne/nocturne_boon_thesunsgift.jpg`, isLandscape: true }
     ],
     "will-o-wisp": [
-      { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${COMP}/willowisp.webp` }
+      { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${KC_CARDS}/nocturne/nocturne_willowisp.jpg` }
     ],
     "hexes": [
-      { name: { en: "Deluded", de: "Verblendet" }, img: `${COMP}/state_deluded.webp`, isLandscape: true },
-      { name: { en: "Envious", de: "Neidisch" }, img: `${COMP}/state_envious.webp`, isLandscape: true },
-      { name: { en: "Miserable", de: "Elend" }, img: `${COMP}/state_miserable.webp`, isLandscape: true }
+      { name: { en: "Deluded", de: "Verblendet" }, img: `${KC_CARDS}/nocturne/nocturne_deluded.jpg`, isLandscape: true },
+      { name: { en: "Envious", de: "Neidisch" }, img: `${KC_CARDS}/nocturne/nocturne_envious.jpg`, isLandscape: true },
+      { name: { en: "Miserable", de: "Elend" }, img: `${KC_CARDS}/nocturne/nocturne_miserable.jpg`, isLandscape: true }
     ],
     "heirloom-cemetery": [
-      { name: { en: "Haunted Mirror", de: "Verwunschener Spiegel" }, img: `${COMP}/hauntedmirror.webp` }
+      { name: { en: "Haunted Mirror", de: "Verwunschener Spiegel" }, img: `${KC_CARDS}/nocturne/nocturne_hauntedmirror.jpg` }
     ],
     "heirloom-fool": [
-      { name: { en: "Lucky Coin", de: "Glücksmünze" }, img: `${COMP}/luckycoin.webp` }
+      { name: { en: "Lucky Coin", de: "Glücksmünze" }, img: `${KC_CARDS}/nocturne/nocturne_luckycoin.jpg` }
     ],
     "heirloom-pixie": [
-      { name: { en: "Goat", de: "Ziege" }, img: `${COMP}/goat.webp` }
+      { name: { en: "Goat", de: "Ziege" }, img: `${KC_CARDS}/nocturne/nocturne_goat.jpg` }
     ],
     "heirloom-pooka": [
-      { name: { en: "Cursed Gold", de: "Verfluchtes Gold" }, img: `${COMP}/cursedgold.webp` }
+      { name: { en: "Cursed Gold", de: "Verfluchtes Gold" }, img: `${KC_CARDS}/nocturne/nocturne_cursedgold.jpg` }
     ],
     "heirloom-secretcave": [
-      { name: { en: "Magic Lamp", de: "Wunderlampe" }, img: `${COMP}/magiclamp.webp` }
+      { name: { en: "Magic Lamp", de: "Wunderlampe" }, img: `${KC_CARDS}/nocturne/nocturne_magiclamp.jpg` }
     ],
     "heirloom-shepherd": [
-      { name: { en: "Pasture", de: "Weide" }, img: `${COMP}/pasture.webp` }
+      { name: { en: "Pasture", de: "Weide" }, img: `${KC_CARDS}/nocturne/nocturne_pasture.jpg` }
     ],
     "heirloom-tracker": [
-      { name: { en: "Pouch", de: "Beutel" }, img: `${COMP}/pouch.webp` }
+      { name: { en: "Pouch", de: "Beutel" }, img: `${KC_CARDS}/nocturne/nocturne_pouch.jpg` }
     ],
     "wish": [
-      { name: { en: "Wish", de: "Wunsch" }, img: `${COMP}/wish.webp` }
+      { name: { en: "Wish", de: "Wunsch" }, img: `${KC_CARDS}/nocturne/nocturne_wish.jpg` }
     ],
     "bat": [
-      { name: { en: "Bat", de: "Fledermaus" }, img: `${COMP}/bat.webp` }
+      { name: { en: "Bat", de: "Fledermaus" }, img: `${KC_CARDS}/nocturne/nocturne_bat.jpg` }
     ],
     "imp": [
-      { name: { en: "Imp", de: "Kobold" }, img: `${COMP}/imp.webp` }
+      { name: { en: "Imp", de: "Kobold" }, img: `${KC_CARDS}/nocturne/nocturne_imp.jpg` }
     ],
     "ghost": [
-      { name: { en: "Ghost", de: "Geist" }, img: `${COMP}/ghost.webp` }
+      { name: { en: "Ghost", de: "Geist" }, img: `${KC_CARDS}/nocturne/nocturne_ghost.jpg` }
     ],
     "zombies": [
-      { name: { en: "Zombie Apprentice", de: "Zombie-Lehrling" }, img: `${COMP}/zombieapprentice.webp` },
-      { name: { en: "Zombie Mason", de: "Zombie-Maurer" }, img: `${COMP}/zombiemason.webp` },
-      { name: { en: "Zombie Spy", de: "Zombie-Spion" }, img: `${COMP}/zombiespy.webp` }
+      { name: { en: "Zombie Apprentice", de: "Zombie-Lehrling" }, img: `${KC_CARDS}/nocturne/nocturne_zombieapprentice.jpg` },
+      { name: { en: "Zombie Mason", de: "Zombie-Maurer" }, img: `${KC_CARDS}/nocturne/nocturne_zombiemason.jpg` },
+      { name: { en: "Zombie Spy", de: "Zombie-Spion" }, img: `${KC_CARDS}/nocturne/nocturne_zombiespy.jpg` }
     ],
     "lost-in-the-woods": [
-      { name: { en: "Lost in the Woods", de: "Im Wald verirrt" }, img: `${COMP}/state_lostinthewoods.webp`, isLandscape: true }
+      { name: { en: "Lost in the Woods", de: "Im Wald verirrt" }, img: `${KC_CARDS}/nocturne/nocturne_lostinthewoods.jpg`, isLandscape: true }
     ],
     "artifact-borderguard": [
-      { name: { en: "Horn", de: "Horn" }, img: `${COMP}/artifact_horn.webp`, isLandscape: true },
-      { name: { en: "Lantern", de: "Laterne" }, img: `${COMP}/artifact_lantern.webp`, isLandscape: true }
+      { name: { en: "Horn", de: "Horn" }, img: `${KC_CARDS}/renaissance/renaissance_horn.jpg`, isLandscape: true },
+      { name: { en: "Lantern", de: "Laterne" }, img: `${KC_CARDS}/renaissance/renaissance_lantern.jpg`, isLandscape: true }
     ],
     "artifact-flagbearer": [
-      { name: { en: "Flag", de: "Flagge" }, img: `${COMP}/artifact_flag.webp`, isLandscape: true }
+      { name: { en: "Flag", de: "Flagge" }, img: `${KC_CARDS}/renaissance/renaissance_flag.jpg`, isLandscape: true }
     ],
     "artifact-swashbuckler": [
-      { name: { en: "Treasure Chest", de: "Schatztruhe" }, img: `${COMP}/artifact_treasurechest.webp`, isLandscape: true }
+      { name: { en: "Treasure Chest", de: "Schatztruhe" }, img: `${KC_CARDS}/renaissance/renaissance_treasurechest.jpg`, isLandscape: true }
     ],
     "artifact-treasurer": [
-      { name: { en: "Key", de: "Schlüssel" }, img: `${COMP}/artifact_key.webp`, isLandscape: true }
+      { name: { en: "Key", de: "Schlüssel" }, img: `${KC_CARDS}/renaissance/renaissance_key.jpg`, isLandscape: true }
     ],
     "horses": [
-      { name: { en: "Horse", de: "Pferd" }, img: `${COMP}/horse.webp` }
+      { name: { en: "Horse", de: "Pferd" }, img: `${KC_CARDS}/menagerie/menagerie_horse.jpg` }
     ],
     "exile-mat": [
-      { name: { en: "Exile Mat", de: "Exil-Tableau" }, img: `${COMP}/mat_exile.webp`, isLandscape: true }
+      { name: { en: "Exile Mat", de: "Exil-Tableau" }, img: `${KC_CARDS}/menagerie/menagerie_other_Exile_mat.jpg`, isLandscape: true }
     ],
     "favors": [
-      { name: { en: "Favors Mat", de: "Gefallen-Tableau" }, img: `${COMP}/mat_favors.webp`, isLandscape: true }
+      { name: { en: "Favors Mat", de: "Gefallen-Tableau" }, img: `${KC_CARDS}/allies/allies_other_Favors_mat.jpg`, isLandscape: true }
     ]
   };
 

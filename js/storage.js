@@ -54,10 +54,34 @@ window.DOMINION_STORAGE = (function () {
       if (!raw) return defaults;
       const saved = JSON.parse(raw);
       const sc = saved.constraints || {};
+
+      // Deep-merge selection per expansion group so saved enabled/edition choices are always preserved
+      const selection = {};
+      const savedSel = saved.selection && typeof saved.selection === "object" ? saved.selection : {};
+      for (const g of window.DOMINION_DATA.groups) {
+        const def = defaults.selection[g.id];
+        const entry = savedSel[g.id];
+        if (entry && typeof entry === "object") {
+          const validEditions = g.editions["2E"] ? ["1E", "2E", "both"] : ["1E"];
+          const edition = validEditions.includes(entry.edition) ? entry.edition : def.edition;
+          selection[g.id] = {
+            enabled: typeof entry.enabled === "boolean" ? entry.enabled : def.enabled,
+            edition
+          };
+        } else {
+          selection[g.id] = { ...def };
+        }
+      }
+
+      const validPromoSet = new Set(allPromoShortIds());
+      const enabledPromos = Array.isArray(saved.enabledPromos)
+        ? saved.enabledPromos.filter((id) => validPromoSet.has(id))
+        : defaults.enabledPromos;
+
       return {
         lang: saved.lang === "de" ? "de" : "en",
-        selection: { ...defaults.selection, ...(saved.selection || {}) },
-        enabledPromos: Array.isArray(saved.enabledPromos) ? saved.enabledPromos : defaults.enabledPromos,
+        selection,
+        enabledPromos,
         options: { ...defaults.options, ...(saved.options || {}) },
         constraints: {
           forcedCards: Array.isArray(sc.forcedCards) ? sc.forcedCards : [],

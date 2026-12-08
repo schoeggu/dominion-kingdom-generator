@@ -374,10 +374,20 @@ def main():
     # Cards added in the 2024 Cornucopia & Guilds 2nd Edition
     CORNUCOPIA_2E_NEW = {"carnival", "farmhands", "ferryman", "joust", "shop"}
     GUILDS_2E_NEW = {"farrier", "footpad", "infirmary"}
+    ADD_PACK_SETS = {"seaside2", "prosperity2", "hinterlands2"}
 
     sets_out = {}
     total_cards = 0
     total_landscapes = 0
+
+    def resolve_card_img(set_id: str, short_id: str) -> str:
+        if set_id in ADD_PACK_SETS:
+            base_id = set_id[:-1]
+            base_shorts = {c["shortId"] for c in sets_out.get(base_id, {}).get("cards", [])}
+            if short_id in base_shorts:
+                return f"{IMG_BASE}/{base_id}/{base_id}_{short_id}.jpg"
+            return f"{IMG_BASE}/{set_id}add/{set_id}add_{short_id}.jpg"
+        return f"{IMG_BASE}/{set_id}/{set_id}_{short_id}.jpg"
 
     for filename, set_id, group_id, edition, year in SET_FILES:
         if set_id in ("guildscornucopia", "guildscornucopia2"):
@@ -405,8 +415,7 @@ def main():
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
                 "text": lookup_text(short_id, name),
-                "img": f"assets/cards/{card_id}.webp",
-                "art": f"assets/art/{card_id}.webp",
+                "img": resolve_card_img(set_id, short_id),
             })
         total_cards += len(cards)
 
@@ -437,8 +446,7 @@ def main():
                     "name": {"en": name, "de": de_name},
                     "cost": extract_cost(raw),
                     "text": lookup_text(short_id, name),
-                    "img": f"assets/cards/{card_id}.webp",
-                    "art": f"assets/art/{card_id}.webp",
+                    "img": f"{IMG_BASE}/{set_id}/{card_id}.jpg",
                 })
         total_landscapes += len(landscapes)
 
@@ -455,8 +463,7 @@ def main():
                 "shortId": short_id,
                 "name": {"en": name, "de": de_name},
                 "text": lookup_text(short_id, name),
-                "img": f"assets/cards/{card_id}.webp",
-                "art": f"assets/art/{card_id}.webp",
+                "img": f"{IMG_BASE}/{set_id}/{card_id}.jpg",
             })
 
         sets_out[set_id] = {
@@ -488,6 +495,11 @@ def main():
             target_set, target_group = "cornucopia2", "cornucopia"
             card_id = f"{target_set}_{short_id}"
             de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"cornucopia_{short_id}") or de_by_short.get(short_id) or name
+            img_url = (
+                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
+                if short_id in CORNUCOPIA_2E_NEW
+                else f"{IMG_BASE}/cornucopia/cornucopia_{short_id}.jpg"
+            )
             cornucopia2_cards.append({
                 "id": card_id,
                 "shortId": short_id,
@@ -498,13 +510,17 @@ def main():
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
                 "text": lookup_text(short_id, name),
-                "img": f"assets/cards/{card_id}.webp",
-                "art": f"assets/art/{card_id}.webp",
+                "img": img_url,
             })
         elif is_g2:
             target_set, target_group = "guilds2", "guilds"
             card_id = f"{target_set}_{short_id}"
             de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"guilds_{short_id}") or de_by_short.get(short_id) or name
+            img_url = (
+                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
+                if short_id in GUILDS_2E_NEW
+                else f"{IMG_BASE}/guilds/guilds_{short_id}.jpg"
+            )
             guilds2_cards.append({
                 "id": card_id,
                 "shortId": short_id,
@@ -515,8 +531,7 @@ def main():
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
                 "text": lookup_text(short_id, name),
-                "img": f"assets/cards/{card_id}.webp",
-                "art": f"assets/art/{card_id}.webp",
+                "img": img_url,
             })
 
     sets_out["cornucopia2"] = {

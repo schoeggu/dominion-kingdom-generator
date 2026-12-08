@@ -5,8 +5,8 @@
 *Dominion* and all of its expansions, card names, card rules texts, card artwork, player mats, tokens, and expansion icons are copyright © **Rio Grande Games** (original English editions) and **ASS Altenburger / Hans im Glück** (German editions).
 
 - This project is an **unofficial, non-commercial fan tool** and is not affiliated with, endorsed by, or sponsored by Rio Grande Games or ASS Altenburger.
-- The copyrighted card artwork, scans, icons, mats, and official rules texts in `assets/` and `js/data/dominion-data.js` are **not** covered by any open-source license.
-- Before publishing those copyrighted assets on a public website, obtain separate non-commercial permission from Rio Grande Games, or deploy without the copyrighted media assets.
+- **No copyrighted card images, icons, or mats are bundled in this repository.** Card scans, expansion icons, and component artwork are loaded directly from upstream (`blakevanlan/KingdomCreator`) at runtime, with artwork-only previews cropped dynamically via CSS.
+- The card rules texts in `js/data/dominion-data.js` remain © Rio Grande Games / ASS Altenburger and are **not** covered by any open-source license. Before publishing on a public website, obtain separate non-commercial permission from Rio Grande Games if required.
 
 ---
 

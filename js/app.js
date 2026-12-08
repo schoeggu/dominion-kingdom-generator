@@ -3,13 +3,18 @@
     settings: window.DOMINION_STORAGE.loadSettings(),
     kingdom: null,
     lockedShortIds: new Set(),
+    expansionsOpen: false,
+    displayPrefsOpen: false,
     promoPanelOpen: false,
     constraintsOpen: false,
     historyOpen: false,
     historyFilter: "all"
   };
 
-  const SET_ICON_BASE = "assets/icons";
+  const KC_IMG_BASE = "https://raw.githubusercontent.com/blakevanlan/KingdomCreator/master/docs/img";
+  const SET_ICON_BASE = `${KC_IMG_BASE}/Templates-set`;
+  const EL_ICON_BASE = `${KC_IMG_BASE}/elements`;
+  const CARD_IMG_BASE = `${KC_IMG_BASE}/cards`;
 
   const groupMap = new Map(window.DOMINION_DATA.groups.map((g) => [g.id, g]));
 
@@ -34,7 +39,14 @@
     mainGenLabel: document.getElementById("main-generate-label"),
     expHeading: document.getElementById("expansions-heading"),
     poolSummary: document.getElementById("pool-summary"),
+    expToggleBtn: document.getElementById("expansions-toggle-btn"),
+    expToggleLabel: document.getElementById("expansions-toggle-label"),
+    expBody: document.getElementById("expansions-body"),
     expGrid: document.getElementById("expansions-grid"),
+    displayPrefsHeading: document.getElementById("display-prefs-heading"),
+    displayPrefsSummary: document.getElementById("display-prefs-summary"),
+    displayPrefsToggleBtn: document.getElementById("display-prefs-toggle-btn"),
+    displayPrefsBody: document.getElementById("display-prefs-body"),
     promoPanel: document.getElementById("promo-panel"),
     promoHeading: document.getElementById("promo-heading"),
     promoGrid: document.getElementById("promo-grid"),
@@ -120,17 +132,17 @@
     const parts = [];
     if (cost.coins > 0 || (cost.potion === 0 && cost.debt === 0)) {
       parts.push(
-        `<span class="cost-coin" title="Coins"><img class="cost-icon-bg" src="assets/icons/coin.webp" alt="" aria-hidden="true" /><span class="cost-num">${cost.coins}</span></span>`
+        `<span class="cost-coin" title="Coins"><img class="cost-icon-bg" src="${EL_ICON_BASE}/coin.png" alt="" aria-hidden="true" /><span class="cost-num">${cost.coins}</span></span>`
       );
     }
     if (cost.potion > 0) {
       parts.push(
-        `<span class="cost-potion" title="Potion"><img class="cost-potion-img" src="assets/icons/potion.webp" alt="Potion" /></span>`
+        `<span class="cost-potion" title="Potion"><img class="cost-potion-img" src="${EL_ICON_BASE}/potion.png" alt="Potion" /></span>`
       );
     }
     if (cost.debt > 0) {
       parts.push(
-        `<span class="cost-debt" title="Debt"><img class="cost-icon-bg" src="assets/icons/debt.webp" alt="" aria-hidden="true" /><span class="cost-num">${cost.debt}</span></span>`
+        `<span class="cost-debt" title="Debt"><img class="cost-icon-bg" src="${EL_ICON_BASE}/debt_130.png" alt="" aria-hidden="true" /><span class="cost-num">${cost.debt}</span></span>`
       );
     }
     return parts.join("");
@@ -203,6 +215,9 @@
     document.getElementById("opt-img-art").textContent = tr("imageModeArt");
     document.getElementById("opt-img-none").textContent = tr("imageModeNone");
     els.lblShowText.textContent = tr("showCardTextLabel");
+    els.displayPrefsHeading.textContent = tr("displayPrefsHeading");
+    renderExpansionsCollapse();
+    renderDisplayPrefs();
 
     els.constraintsHeading.textContent = tr("constraintsHeading");
     els.constraintsClearBtn.textContent = tr("constraintsClearAll");
@@ -330,7 +345,8 @@
       iconImg.className = "exp-icon";
       iconImg.alt = "";
       iconImg.setAttribute("aria-hidden", "true");
-      iconImg.src = `${SET_ICON_BASE}/set_${group.id}.webp`;
+      const iconKey = group.id === "base" ? "baseset" : group.id;
+      iconImg.src = `${SET_ICON_BASE}/${iconKey}-small.png`;
       iconImg.onerror = () => {
         iconImg.style.display = "none";
       };
@@ -399,17 +415,64 @@
     renderPoolSummary();
   }
 
-  function attachImageWithFallback(img, item, useArt = false) {
-    const src = useArt && item.art ? item.art : item.img;
+  function renderExpansionsCollapse() {
+    els.expBody.classList.toggle("hidden", !state.expansionsOpen);
+    els.expToggleBtn.setAttribute("aria-expanded", String(state.expansionsOpen));
+    const arrow = state.expansionsOpen ? "▾" : "▸";
+    els.expToggleBtn.firstChild.textContent = `${arrow} `;
+    els.expToggleLabel.textContent = state.expansionsOpen
+      ? tr("expansionsToggleHide")
+      : tr("expansionsToggleShow");
+  }
+
+  function renderDisplayPrefs() {
+    els.displayPrefsBody.classList.toggle("hidden", !state.displayPrefsOpen);
+    els.displayPrefsToggleBtn.setAttribute("aria-expanded", String(state.displayPrefsOpen));
+    els.displayPrefsToggleBtn.textContent = state.displayPrefsOpen
+      ? tr("constraintsToggleHide")
+      : tr("constraintsToggleShow");
+
+    const modeKey =
+      state.settings.options.imageMode === "art"
+        ? "imageModeArt"
+        : state.settings.options.imageMode === "none"
+        ? "imageModeNone"
+        : "imageModeFull";
+    const sortKey =
+      state.settings.options.sortBy === "name"
+        ? "sortName"
+        : state.settings.options.sortBy === "expansion"
+        ? "sortExpansion"
+        : "sortCost";
+    const parts = [tr(modeKey)];
+    if (state.settings.options.showCardText) parts.push(tr("displayPrefsRulesOn"));
+    parts.push(`${tr("sortByLabel")}: ${tr(sortKey)}`);
+    els.displayPrefsSummary.textContent = parts.join(" · ");
+  }
+
+  function attachImageWithFallback(img, item) {
+    const candidates = [];
+    if (item.img) candidates.push(item.img);
+    if (item.setId && item.shortId) {
+      const prefix = item.kind ? `${item.kind}_` : "";
+      if (item.setId.endsWith("2")) {
+        const base = item.setId.slice(0, -1);
+        candidates.push(`${CARD_IMG_BASE}/${item.setId}add/${item.setId}add_${prefix}${item.shortId}.jpg`);
+        candidates.push(`${CARD_IMG_BASE}/${base}/${base}_${prefix}${item.shortId}.jpg`);
+      }
+    }
+    const unique = [...new Set(candidates)];
+    let idx = 0;
     img.style.display = "block";
     img.onerror = () => {
-      if (useArt && item.img && img.src !== item.img) {
-        img.src = item.img;
+      idx += 1;
+      if (idx < unique.length) {
+        img.src = unique[idx];
       } else {
         img.style.display = "none";
       }
     };
-    img.src = src;
+    if (unique.length) img.src = unique[0];
   }
 
   function createCardElement(card, index, { isSpecial = false, specialBadge = null } = {}) {
@@ -1273,6 +1336,17 @@
       renderExpansions();
     });
 
+    // Collapsible Expansions & Display Preferences toggles
+    els.expToggleBtn.addEventListener("click", () => {
+      state.expansionsOpen = !state.expansionsOpen;
+      renderExpansionsCollapse();
+    });
+
+    els.displayPrefsToggleBtn.addEventListener("click", () => {
+      state.displayPrefsOpen = !state.displayPrefsOpen;
+      renderDisplayPrefs();
+    });
+
     // Options
     els.optLandscapes.addEventListener("change", () => {
       state.settings.options.landscapes = els.optLandscapes.value;
@@ -1286,12 +1360,14 @@
         els.optShowText.checked = true;
       }
       window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderDisplayPrefs();
       renderKingdom();
     });
 
     els.optShowText.addEventListener("change", () => {
       state.settings.options.showCardText = els.optShowText.checked;
       window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderDisplayPrefs();
       renderKingdom();
     });
 
@@ -1351,6 +1427,7 @@
     els.optSort.addEventListener("change", () => {
       state.settings.options.sortBy = els.optSort.value;
       window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderDisplayPrefs();
       renderKingdom();
     });
 
