@@ -94,6 +94,7 @@ window.DOMINION_TESTS = (function () {
             assert(Array.isArray(c.types) && c.types.length > 0, `${sid}/${c.shortId}: missing types`);
             assert(typeof c.img === "string" && c.img.startsWith("assets/cards/"), `${sid}/${c.shortId}: expected local card img`);
             assert(typeof c.art === "string" && c.art.startsWith("assets/art/"), `${sid}/${c.shortId}: expected local art img`);
+            assert(c.text && c.text.en && c.text.de, `${sid}/${c.shortId}: missing EN/DE rules text`);
           }
           const seenLs = new Set();
           for (const l of setObj.landscapes || []) {
@@ -103,6 +104,7 @@ window.DOMINION_TESTS = (function () {
             assert(l.name && l.name.en && l.name.de, `${sid}/${l.shortId}: missing EN/DE name`);
             assert(typeof l.img === "string" && l.img.startsWith("assets/cards/"), `${sid}/${l.shortId}: expected local landscape img`);
             assert(typeof l.art === "string" && l.art.startsWith("assets/art/"), `${sid}/${l.shortId}: expected local landscape art`);
+            assert(l.text && l.text.en && l.text.de, `${sid}/${l.shortId}: missing landscape EN/DE rules text`);
           }
         }
       });

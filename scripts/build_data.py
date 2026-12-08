@@ -17,6 +17,44 @@ from pathlib import Path
 
 RAW_BASE = "https://raw.githubusercontent.com/blakevanlan/KingdomCreator/master"
 IMG_BASE = f"{RAW_BASE}/docs/img/cards"
+TABS_BASE = "https://raw.githubusercontent.com/sumpfork/dominiontabs/master/card_db_src"
+
+# Accurate German Dominion terminology (ASS Altenburger style) for the 32 landscapes
+# not yet present in sumpfork/dominiontabs cards_de.json
+DE_TEXT_FALLBACKS = {
+    "desperation": "Einmal pro Zug: Du darfst einen Fluch nehmen. Wenn du das tust: +1 Kauf und +2 Geld.",
+    "demand": "Nimm ein Pferd und eine Karte, die bis zu 4 Geld kostet, beide auf deinen Nachziehstapel.",
+    "deliver": "+1 Kauf\nImmer wenn du in diesem Zug eine Karte nimmst, lege sie zur Seite und nimm sie am Zugende auf deine Hand.",
+    "scrounge": "Wähle eins: Entsorge eine Karte aus deiner Hand; oder nimm ein Anwesen aus dem Müll und wenn du das tust, nimm eine Karte, die bis zu 5 Geld kostet.",
+    "cursed": "Wenn du eine Verflucht-Karte nimmst, nimm eine Kostbarkeit und einen Fluch.",
+    "friendly": "Zu Beginn deiner Aufräumphase darfst du eine Freundlich-Karte ablegen, um eine Freundlich-Karte zu nehmen.",
+    "hasty": "Wenn du eine Eilig-Karte nimmst, lege sie zur Seite und spiele sie zu Beginn deines nächsten Zuges.",
+    "continue": "Einmal pro Zug: Nimm eine Aktionskarte (keine Angriffskarte), die bis zu 4 Geld kostet. Kehre in deine Aktionsphase zurück und spiele sie. +1 Aktion und +1 Kauf.",
+    "amass": "Wenn du keine Aktionskarten im Spiel hast, nimm eine Aktionskarte, die bis zu 5 Geld kostet.",
+    "asceticism": "Bezahle beliebig viel Geld, um ebenso viele Karten aus deiner Hand zu entsorgen.",
+    "credit": "Nimm eine Aktions- oder Geldkarte, die bis zu 8 Geld kostet. +Schulden in Höhe ihrer Kosten.",
+    "foresight": "Decke Karten von deinem Nachziehstapel auf, bis du eine Aktionskarte aufdeckst. Lege sie zur Seite und lege die übrigen Karten ab. Nimm sie am Zugende auf deine Hand.",
+    "kintsugi": "Entsorge eine Karte aus deiner Hand. Wenn du in diesem Spiel bereits ein Gold genommen hast, nimm eine Karte, die bis zu 2 Geld mehr kostet als die entsorgte Karte.",
+    "practice": "Du darfst eine Aktionskarte aus deiner Hand zweimal spielen.",
+    "seatrade": "+1 Karte pro Aktionskarte, die du im Spiel hast. Entsorge bis zu ebenso viele Karten aus deiner Hand.",
+    "receivetribute": "Wenn du in diesem Zug mindestens 3 Karten genommen hast, nimm bis zu 3 verschieden benannte Aktionskarten, von denen du keine im Spiel hast.",
+    "gather": "Nimm eine Karte, die genau 3 Geld kostet, eine Karte, die genau 4 Geld kostet, und eine Karte, die genau 5 Geld kostet.",
+    "approachingarmy": "Nachdem du eine Angriffskarte gespielt hast: +1 Geld.\n---\nVorbereitung: Füge dem Vorrat einen zusätzlichen Angriffs-Königreichstapel hinzu.",
+    "bidingtime": "Zu Beginn deiner Aufräumphase lege deine Handkarten verdeckt zur Seite. Zu Beginn deines nächsten Zuges nimm diese Karten auf deine Hand.",
+    "bureaucracy": "Wenn du eine Karte nimmst, die nicht 0 Geld kostet, nimm ein Kupfer.",
+    "divinewind": "Wenn du den letzten Sonnenmarker entfernst, entferne alle Königreichstapel aus dem Vorrat und lege 10 neue zufällige Stapel bereit.",
+    "enlightenment": "Geldkarten sind auch Aktionskarten. Wenn du eine Geldkarte in einer Aktionsphase spielst, führe statt ihrer Anweisungen aus: +1 Karte und +1 Aktion.",
+    "flourishingtrade": "Karten kosten 1 Geld weniger. Du darfst Aktionen wie Käufe verwenden.",
+    "goodharvest": "Wenn du in deinem Zug zum ersten Mal eine verschieden benannte Geldkarte spielst, zuerst: +1 Kauf und +1 Geld.",
+    "greatleader": "Nach jeder Aktionskarte, die du spielst: +1 Aktion.",
+    "growth": "Wenn du eine Geldkarte nimmst, nimm eine billigere Karte.",
+    "harshwinter": "Wenn du in deinem Zug eine Karte nimmst: Liegen Schulden auf ihrem Stapel, nimm sie; ansonsten lege 2 Schulden auf ihren Stapel.",
+    "kindemperor": "Zu Beginn deines Zuges und wenn du den letzten Sonnenmarker entfernst: Nimm eine Aktionskarte auf deine Hand.",
+    "panic": "Wenn du eine Geldkarte spielst: +2 Käufe. Wenn du eine aus dem Spiel ablegst, lege sie auf ihren Stapel zurück.",
+    "progress": "Wenn du eine Karte nimmst, lege sie auf deinen Nachziehstapel.",
+    "rapidexpansion": "Wenn du eine Aktions- oder Geldkarte nimmst, lege sie zur Seite und spiele sie zu Beginn deines nächsten Zuges.",
+    "sickness": "Zu Beginn deines Zuges wähle eins: Nimm einen Fluch auf deinen Nachziehstapel; oder lege 3 Karten ab.",
+}
 
 # Ordered chronologically by release
 SET_FILES = [
@@ -259,6 +297,54 @@ def extract_flags(item: dict) -> dict:
     return flags
 
 
+def clean_rules_text(raw: str, lang: str) -> str:
+    if not raw:
+        return ""
+    s = raw
+    s = re.sub(r"<line>", "\n---\n", s, flags=re.I)
+    s = re.sub(r"<(?:br|n)\s*/?>", "\n", s, flags=re.I)
+    s = s.replace("<*COIN*>", "$" if lang == "en" else "Geld")
+    s = s.replace("<*POTION*>", "Potion" if lang == "en" else "Trank")
+    s = s.replace("<*VP*>", "VP" if lang == "en" else "SP")
+    s = s.replace("<VP>", "VP" if lang == "en" else "SP")
+    s = re.sub(r"</?(?:b|i|u|center|left|justify)>", "", s, flags=re.I)
+    if lang == "en":
+        s = re.sub(r"\+(\d+)\s+Coins?\b", r"+$\1", s, flags=re.I)
+        s = re.sub(r"\b(\d+)\s+Coins?\b", r"$\1", s, flags=re.I)
+        s = s.replace("_ Coin", "$X")
+    else:
+        s = re.sub(r"\+(\d+)\s+Coins?\b", r"+\1 Geld", s, flags=re.I)
+        s = re.sub(r"\b(\d+)\s+Coins?\b", r"\1 Geld", s, flags=re.I)
+    # Collapse excess spaces/blank lines
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in s.splitlines()]
+    return "\n".join(ln for ln in lines if ln != "")
+
+
+def load_rules_texts() -> tuple[dict, dict]:
+    print("Fetching EN & DE card rules texts from sumpfork/dominiontabs...")
+    en_raw = json.loads(fetch_text(f"{TABS_BASE}/en_us/cards_en_us.json"))
+    de_raw = json.loads(fetch_text(f"{TABS_BASE}/de/cards_de.json"))
+
+    def index_map(src: dict, lang: str) -> dict:
+        out = {}
+        for k, v in src.items():
+            if not isinstance(v, dict):
+                continue
+            desc = clean_rules_text(v.get("description", ""), lang)
+            if not desc:
+                continue
+            out[tokenize(k)] = desc
+            if v.get("name"):
+                out[tokenize(v["name"])] = desc
+        return out
+
+    en_map = index_map(en_raw, "en")
+    de_map = index_map(de_raw, "de")
+    for short_id, txt in DE_TEXT_FALLBACKS.items():
+        de_map.setdefault(short_id, txt)
+    return en_map, de_map
+
+
 def main():
     print("Fetching German card translations...")
     de_names = {}
@@ -277,6 +363,13 @@ def main():
         short = parts[-1]
         if short not in de_by_short:
             de_by_short[short] = de_name
+
+    en_texts, de_texts = load_rules_texts()
+
+    def lookup_text(short_id: str, en_name: str) -> dict:
+        t_en = en_texts.get(short_id) or en_texts.get(tokenize(en_name)) or ""
+        t_de = de_texts.get(short_id) or de_texts.get(tokenize(en_name)) or t_en
+        return {"en": t_en, "de": t_de}
 
     # Cards added in the 2024 Cornucopia & Guilds 2nd Edition
     CORNUCOPIA_2E_NEW = {"carnival", "farmhands", "ferryman", "joust", "shop"}
@@ -311,6 +404,7 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
+                "text": lookup_text(short_id, name),
                 "img": f"assets/cards/{card_id}.webp",
                 "art": f"assets/art/{card_id}.webp",
             })
@@ -342,6 +436,7 @@ def main():
                     "kind": kind,
                     "name": {"en": name, "de": de_name},
                     "cost": extract_cost(raw),
+                    "text": lookup_text(short_id, name),
                     "img": f"assets/cards/{card_id}.webp",
                     "art": f"assets/art/{card_id}.webp",
                 })
@@ -359,6 +454,7 @@ def main():
                 "id": card_id,
                 "shortId": short_id,
                 "name": {"en": name, "de": de_name},
+                "text": lookup_text(short_id, name),
                 "img": f"assets/cards/{card_id}.webp",
                 "art": f"assets/art/{card_id}.webp",
             })
@@ -401,6 +497,7 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
+                "text": lookup_text(short_id, name),
                 "img": f"assets/cards/{card_id}.webp",
                 "art": f"assets/art/{card_id}.webp",
             })
@@ -417,6 +514,7 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
+                "text": lookup_text(short_id, name),
                 "img": f"assets/cards/{card_id}.webp",
                 "art": f"assets/art/{card_id}.webp",
             })

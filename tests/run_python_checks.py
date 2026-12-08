@@ -43,6 +43,8 @@ if m:
             and item.get("name", {}).get("de")
             and str(item.get("img", "")).startswith("assets/cards/")
             and str(item.get("art", "")).startswith("assets/art/")
+            and bool(item.get("text", {}).get("en"))
+            and bool(item.get("text", {}).get("de"))
             for s in data["sets"].values()
             for item in (s.get("cards", []) + s.get("landscapes", []) + s.get("boons", []))
         ),
