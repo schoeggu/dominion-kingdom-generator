@@ -45,6 +45,7 @@
     displayMenuLabel: document.getElementById("display-menu-label"),
     displayMenuList: document.getElementById("display-menu-list"),
     sortMenuBtn: document.getElementById("sort-menu-btn"),
+    sortMenuLabel: document.getElementById("sort-menu-label"),
     sortMenuList: document.getElementById("sort-menu-list"),
     promoPanel: document.getElementById("promo-panel"),
     promoHeading: document.getElementById("promo-heading"),
@@ -197,13 +198,13 @@
     document.querySelectorAll(".opt-rule-always").forEach((o) => (o.textContent = tr("ruleAlways")));
     document.querySelectorAll(".opt-rule-never").forEach((o) => (o.textContent = tr("ruleNever")));
 
+    els.displayMenuBtn.title = tr("cardDisplayLabel");
+    els.displayMenuBtn.setAttribute("aria-label", tr("cardDisplayLabel"));
     els.sortMenuBtn.title = tr("sortByLabel");
     els.sortMenuBtn.setAttribute("aria-label", tr("sortByLabel"));
     document.getElementById("opt-sort-cost").textContent = tr("sortCost");
     document.getElementById("opt-sort-name").textContent = tr("sortName");
     document.getElementById("opt-sort-exp").textContent = tr("sortExpansion");
-
-    els.displayMenuLabel.textContent = tr("cardDisplayLabel");
     document.getElementById("opt-disp-full").textContent = tr("cardDisplayFull");
     document.getElementById("opt-disp-art").textContent = tr("cardDisplayArt");
     document.getElementById("opt-disp-art-text").textContent = tr("cardDisplayArtText");
@@ -428,6 +429,20 @@
     const curDisplay = state.settings.options.cardDisplay || "full";
     const curSort = state.settings.options.sortBy || "cost";
 
+    const displayKeyMap = {
+      full: "cardDisplayFull",
+      art: "cardDisplayArt",
+      "art-text": "cardDisplayArtText",
+      text: "cardDisplayText",
+      title: "cardDisplayTitle"
+    };
+    const sortKeyMap = {
+      cost: "sortCost",
+      name: "sortName",
+      expansion: "sortExpansion"
+    };
+
+    els.displayMenuLabel.textContent = tr(displayKeyMap[curDisplay] || "cardDisplayFull");
     els.displayMenuList.classList.toggle("hidden", state.openMenu !== "display");
     els.displayMenuBtn.setAttribute("aria-expanded", String(state.openMenu === "display"));
     els.displayMenuList.querySelectorAll(".dropdown-item").forEach((btn) => {
@@ -436,6 +451,7 @@
       btn.setAttribute("aria-checked", String(active));
     });
 
+    els.sortMenuLabel.textContent = tr(sortKeyMap[curSort] || "sortCost");
     els.sortMenuList.classList.toggle("hidden", state.openMenu !== "sort");
     els.sortMenuBtn.setAttribute("aria-expanded", String(state.openMenu === "sort"));
     els.sortMenuList.querySelectorAll(".dropdown-item").forEach((btn) => {
