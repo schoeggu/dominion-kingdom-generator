@@ -440,17 +440,11 @@ main.container {
   margin-bottom: 6px;
 }
 
-/* Kingdom Grid (5 columns x 2 rows on desktop) */
+/* Kingdom Grid (compact consistent card sizing) */
 .kingdom-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
-}
-
-@media (max-width: 1060px) {
-  .kingdom-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(auto-fill, minmax(150px, 175px));
+  gap: 12px;
 }
 
 @media (max-width: 640px) {
@@ -660,20 +654,46 @@ main.container {
   color: var(--gold);
 }
 
-/* Landscapes Grid */
+/* Landscapes & Special Setup Grid (consistent sizing with Kingdom cards) */
 .landscapes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.landscapes-grid .card-tile {
+  width: 170px;
+  flex: 0 0 170px;
 }
 
 .landscape-tile {
+  width: 245px;
+  flex: 0 0 245px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.landscape-tile:hover {
+  transform: translateY(-3px);
+  border-color: #4b5672;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 640px) {
+  .landscape-tile {
+    width: 100%;
+    flex: 1 1 220px;
+  }
+  .landscapes-grid .card-tile {
+    width: calc(50% - 6px);
+    flex: 0 0 calc(50% - 6px);
+  }
 }
 
 .landscape-art-wrap {
@@ -805,14 +825,14 @@ main.container {
 }
 
 .comp-thumb-btn img {
-  height: 86px;
+  height: 74px;
   width: auto;
   display: block;
   object-fit: cover;
 }
 
 .comp-thumb-btn.landscape img {
-  height: 64px;
+  height: 54px;
 }
 
 .comp-thumb-caption {
