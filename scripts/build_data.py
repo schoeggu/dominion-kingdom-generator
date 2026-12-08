@@ -76,9 +76,10 @@ EXPANSION_GROUPS = [
     {"id": "seaside", "en": "Seaside", "de": "Seaside", "editions": {"1E": "seaside", "2E": "seaside2"}, "year": 2009},
     {"id": "alchemy", "en": "Alchemy", "de": "Die Alchemisten", "editions": {"1E": "alchemy"}, "year": 2010},
     {"id": "prosperity", "en": "Prosperity", "de": "Blütezeit", "editions": {"1E": "prosperity", "2E": "prosperity2"}, "year": 2010},
-    {"id": "guildscornucopia", "en": "Cornucopia & Guilds", "de": "Reiche Ernte & Die Gilden", "editions": {"1E": "guildscornucopia", "2E": "guildscornucopia2"}, "year": 2011},
+    {"id": "cornucopia", "en": "Cornucopia", "de": "Reiche Ernte", "editions": {"1E": "cornucopia", "2E": "cornucopia2"}, "year": 2011},
     {"id": "hinterlands", "en": "Hinterlands", "de": "Hinterland", "editions": {"1E": "hinterlands", "2E": "hinterlands2"}, "year": 2011},
     {"id": "darkages", "en": "Dark Ages", "de": "Dark Ages", "editions": {"1E": "darkages"}, "year": 2012},
+    {"id": "guilds", "en": "Guilds", "de": "Die Gilden", "editions": {"1E": "guilds", "2E": "guilds2"}, "year": 2013},
     {"id": "adventures", "en": "Adventures", "de": "Abenteuer", "editions": {"1E": "adventures"}, "year": 2015},
     {"id": "empires", "en": "Empires", "de": "Empires", "editions": {"1E": "empires"}, "year": 2016},
     {"id": "nocturne", "en": "Nocturne", "de": "Nocturne", "editions": {"1E": "nocturne"}, "year": 2017},
@@ -277,13 +278,17 @@ def main():
         if short not in de_by_short:
             de_by_short[short] = de_name
 
+    # Cards added in the 2024 Cornucopia & Guilds 2nd Edition
+    CORNUCOPIA_2E_NEW = {"carnival", "farmhands", "ferryman", "joust", "shop"}
+    GUILDS_2E_NEW = {"farrier", "footpad", "infirmary"}
+
     sets_out = {}
     total_cards = 0
     total_landscapes = 0
 
     for filename, set_id, group_id, edition, year in SET_FILES:
-        if set_id in ("cornucopia", "guilds"):
-            # Combined into guildscornucopia / guildscornucopia2
+        if set_id in ("guildscornucopia", "guildscornucopia2"):
+            # Split into separate cornucopia/cornucopia2 and guilds/guilds2 sets below
             continue
         url = f"{RAW_BASE}/sets/{filename}"
         print(f"Fetching {filename} ({set_id})...")
@@ -364,6 +369,78 @@ def main():
             "landscapes": landscapes,
             **({"boons": boons} if boons else {}),
         }
+
+    # Build separate cornucopia2 and guilds2 from guildscornucopia-2.yaml
+    print("Fetching guildscornucopia-2.yaml (splitting into cornucopia2 & guilds2)...")
+    gc2_parsed = parse_simple_yaml(fetch_text(f"{RAW_BASE}/sets/guildscornucopia-2.yaml"))
+    cornucopia_1e_shorts = {c["shortId"] for c in sets_out["cornucopia"]["cards"]}
+    guilds_1e_shorts = {c["shortId"] for c in sets_out["guilds"]["cards"]}
+
+    cornucopia2_cards = []
+    guilds2_cards = []
+    for raw in gc2_parsed.get("cards", []):
+        name = str(raw.get("name", "")).strip()
+        if not name:
+            continue
+        short_id = tokenize(name)
+        is_c2 = short_id in cornucopia_1e_shorts or short_id in CORNUCOPIA_2E_NEW
+        is_g2 = short_id in guilds_1e_shorts or short_id in GUILDS_2E_NEW
+        if is_c2:
+            target_set, target_group = "cornucopia2", "cornucopia"
+            img_url = (
+                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
+                if short_id in CORNUCOPIA_2E_NEW
+                else f"{IMG_BASE}/cornucopia/cornucopia_{short_id}.jpg"
+            )
+            de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"cornucopia_{short_id}") or de_by_short.get(short_id) or name
+            cornucopia2_cards.append({
+                "id": f"{target_set}_{short_id}",
+                "shortId": short_id,
+                "setId": target_set,
+                "groupId": target_group,
+                "name": {"en": name, "de": de_name},
+                "cost": extract_cost(raw),
+                "types": extract_types(raw),
+                "flags": extract_flags(raw),
+                "img": img_url,
+            })
+        elif is_g2:
+            target_set, target_group = "guilds2", "guilds"
+            img_url = (
+                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
+                if short_id in GUILDS_2E_NEW
+                else f"{IMG_BASE}/guilds/guilds_{short_id}.jpg"
+            )
+            de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"guilds_{short_id}") or de_by_short.get(short_id) or name
+            guilds2_cards.append({
+                "id": f"{target_set}_{short_id}",
+                "shortId": short_id,
+                "setId": target_set,
+                "groupId": target_group,
+                "name": {"en": name, "de": de_name},
+                "cost": extract_cost(raw),
+                "types": extract_types(raw),
+                "flags": extract_flags(raw),
+                "img": img_url,
+            })
+
+    sets_out["cornucopia2"] = {
+        "id": "cornucopia2",
+        "groupId": "cornucopia",
+        "edition": "2E",
+        "year": 2024,
+        "cards": cornucopia2_cards,
+        "landscapes": [],
+    }
+    sets_out["guilds2"] = {
+        "id": "guilds2",
+        "groupId": "guilds",
+        "edition": "2E",
+        "year": 2024,
+        "cards": guilds2_cards,
+        "landscapes": [],
+    }
+    total_cards += len(cornucopia2_cards) + len(guilds2_cards)
 
     out_obj = {
         "groups": EXPANSION_GROUPS,

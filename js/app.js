@@ -13,9 +13,10 @@
     seaside: "seaside",
     alchemy: "alchemy",
     prosperity: "prosperity",
-    guildscornucopia: "guildscornucopia",
+    cornucopia: "cornucopia",
     hinterlands: "hinterlands",
     darkages: "darkages",
+    guilds: "guilds",
     adventures: "adventures",
     empires: "empires",
     nocturne: "nocturne",
@@ -355,7 +356,8 @@
       const baseSet = sid.slice(0, -1);
       urls.push(`${baseImgRoot}${baseSet}/${baseSet}_${prefix}${shortId}.jpg`);
     }
-    if (item.groupId === "guildscornucopia") {
+    if (item.groupId === "cornucopia" || item.groupId === "guilds") {
+      urls.push(`${baseImgRoot}guildscornucopia2add/guildscornucopia2add_${prefix}${shortId}.jpg`);
       urls.push(`${baseImgRoot}cornucopia/cornucopia_${prefix}${shortId}.jpg`);
       urls.push(`${baseImgRoot}guilds/guilds_${prefix}${shortId}.jpg`);
     }
