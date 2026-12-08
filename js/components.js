@@ -12,25 +12,23 @@ window.DOMINION_COMPONENTS = (function () {
     pirateShipMat: new Set(["pirateship"]),
     embargoTokens: new Set(["embargo"]),
 
-    // Prosperity / Empires / Renaissance VP tokens
+    // Prosperity / Empires VP tokens (only cards/events/landmarks that use VP tokens during play)
     vpTokens: new Set([
       "bishop", "goons", "monument", "collection",
       "chariotrace", "farmersmarket", "groundskeeper", "encampmentplunder",
       "sacrifice", "temple", "wildhunt", "castles", "patricianemporium",
-      "aqueduct", "arena", "banditfort", "basilica", "baths", "battlefield",
-      "colonnade", "defiledshrine", "fountain", "keep", "labyrinth", "mountainpass",
-      "museum", "obelisk", "orchard", "palace", "tomb", "tower", "triumphalarch",
-      "wall", "wolfden", "conquest", "dominate", "ritual", "saltTheEarth".toLowerCase(),
+      "aqueduct", "arena", "basilica", "baths", "battlefield",
+      "colonnade", "defiledshrine", "labyrinth", "mountainpass", "tomb",
+      "conquest", "dominate", "ritual", "salttheearth",
       "triumph", "wedding"
     ]),
     tradeRouteMat: new Set(["traderoute"]),
 
-    // Coffers / Coin Tokens (metal coins)
+    // Coffers / Coin Tokens (metal coins on Coffers mat)
     coffers: new Set([
-      "baker", "butcher", "candlestickmaker", "merchantguild", "plaza",
-      "ducat", "guildmaster", "pageant", "patron", "silkmerchant", "spices",
-      "swashbuckler", "exploration", "footpad", "pickaxe", "wealthyvillage",
-      "pirateship"
+      "baker", "butcher", "candlestickmaker", "footpad", "joust", "merchantguild", "plaza",
+      "ducat", "guildmaster", "guildhall", "pageant", "patron", "silkmerchant", "spices",
+      "swashbuckler", "exploration"
     ]),
 
     // Villagers (Renaissance + Allies/etc.)
@@ -54,17 +52,16 @@ window.DOMINION_COMPONENTS = (function () {
     peasantLine: new Set(["peasant"]),
     journeyToken: new Set(["giant", "ranger", "pilgrimage"]),
     minusCardToken: new Set(["borrow", "raid", "relic"]),
-    minusCoinToken: new Set(["bridge", "bridgetroll", "ball"]),
+    minusCoinToken: new Set(["bridgetroll", "ball"]),
     plusTokens: new Set([
-      "ferry", "inheritance", "lostarts", "pathfinding", "plan",
-      "seaway", "teacher", "training", "trashing"
+      "ferry", "inheritance", "lostarts", "pathfinding", "peasant", "plan",
+      "seaway", "training"
     ]),
 
     // Empires / Rising Sun Debt tokens (in addition to any card with cost.debt > 0)
     debtEffects: new Set([
       "capital", "donate", "mountainpass", "tax", "triumph", "wedding",
-      "change", "credit", "imperialenvoy", "ricebroker", "rootcellar", "seaChart".toLowerCase(),
-      "foresight", "amass", "continue"
+      "change", "credit", "goldmine", "imperialenvoy", "litter", "rootcellar"
     ]),
 
     // Nocturne
@@ -72,8 +69,12 @@ window.DOMINION_COMPONENTS = (function () {
     bat: new Set(["vampire"]),
     imp: new Set(["devilsworkshop", "exorcist", "tormentor"]),
     ghost: new Set(["cemetery", "exorcist"]),
+    willOWisp: new Set(["exorcist"]),
     zombies: new Set(["necromancer"]),
     lostInTheWoods: new Set(["fool"]),
+
+    // Promos
+    blackMarket: new Set(["blackmarket"]),
 
     // Heirlooms (card shortId -> Heirloom name EN/DE)
     heirlooms: {
@@ -154,6 +155,14 @@ window.DOMINION_COMPONENTS = (function () {
       { name: { en: "Princess", de: "Prinzessin" }, img: `${IMG}/cornucopia/cornucopia_princess.jpg` },
       { name: { en: "Trusty Steed", de: "Streitross" }, img: `${IMG}/cornucopia/cornucopia_trustysteed.jpg` }
     ],
+    "rewards": [
+      { name: { en: "Coronet", de: "Coronet" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_coronet.jpg` },
+      { name: { en: "Courser", de: "Courser" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_courser.jpg` },
+      { name: { en: "Demesne", de: "Demesne" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_demesne.jpg` },
+      { name: { en: "Housecarl", de: "Housecarl" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_housecarl.jpg` },
+      { name: { en: "Huge Turnip", de: "Huge Turnip" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_hugeturnip.jpg` },
+      { name: { en: "Renown", de: "Renown" }, img: `${IMG}/guildscornucopia2add/guildscornucopia2add_renown.jpg` }
+    ],
     "page-line": [
       { name: { en: "Treasure Hunter", de: "Schatzsucher" }, img: `${IMG}/adventures/adventures_treasurehunter.jpg` },
       { name: { en: "Warrior", de: "Krieger" }, img: `${IMG}/adventures/adventures_warrior.jpg` },
@@ -169,6 +178,14 @@ window.DOMINION_COMPONENTS = (function () {
     "boons": [
       { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${IMG}/nocturne/nocturne_willowisp.jpg` },
       { name: { en: "The Sun's Gift", de: "Gabe der Sonne" }, img: `${IMG}/nocturne/nocturne_boon_thesunsgift.jpg`, isLandscape: true }
+    ],
+    "will-o-wisp": [
+      { name: { en: "Will-o'-Wisp", de: "Irrlicht" }, img: `${IMG}/nocturne/nocturne_willowisp.jpg` }
+    ],
+    "hexes": [
+      { name: { en: "Deluded", de: "Verblendet" }, img: `${IMG}/nocturne/nocturne_deluded.jpg`, isLandscape: true },
+      { name: { en: "Envious", de: "Neidisch" }, img: `${IMG}/nocturne/nocturne_envious.jpg`, isLandscape: true },
+      { name: { en: "Miserable", de: "Elend" }, img: `${IMG}/nocturne/nocturne_miserable.jpg`, isLandscape: true }
     ],
     "heirloom-cemetery": [
       { name: { en: "Haunted Mirror", de: "Verwunschener Spiegel" }, img: `${IMG}/nocturne/nocturne_hauntedmirror.jpg` }
@@ -258,6 +275,9 @@ window.DOMINION_COMPONENTS = (function () {
     const allCards = [...(kingdom.cards || [])];
     if (kingdom.bane) allCards.push(kingdom.bane);
     if (kingdom.ferrymanCard) allCards.push(kingdom.ferrymanCard);
+    if (kingdom.mouseCard) allCards.push(kingdom.mouseCard);
+    if (kingdom.riverboatCard) allCards.push(kingdom.riverboatCard);
+    if (kingdom.approachingArmyCard) allCards.push(kingdom.approachingArmyCard);
     const landscapes = kingdom.landscapes || [];
     const everything = [...allCards, ...landscapes];
 
@@ -501,6 +521,15 @@ window.DOMINION_COMPONENTS = (function () {
       if (SETS.ghost.has(sid)) {
         addComp("ghost", "piles", "👻", "Ghost Pile", "Geist-Stapel",
           "Place the 6 Ghost cards next to the Supply.", "Lege die 6 Geist-Karten neben den Vorrat.", item);
+      }
+      if (SETS.willOWisp.has(sid)) {
+        addComp("will-o-wisp", "piles", "✨", "Will-o'-Wisp Pile", "Irrlicht-Stapel",
+          "Place the 12 Will-o'-Wisp cards next to the Supply.", "Lege die 12 Irrlicht-Karten neben den Vorrat.", item);
+      }
+      if (SETS.blackMarket.has(sid)) {
+        addComp("black-market-deck", "piles", "🕶️", "Black Market Deck", "Schwarzmarkt-Stapel",
+          "Shuffle at least 15 (up to 60) unused Kingdom cards face down as the Black Market deck.",
+          "Mische mindestens 15 (bis zu 60) ungenutzte Königreichkarten verdeckt als Schwarzmarkt-Stapel.", item);
       }
       if (SETS.zombies.has(sid)) {
         addComp("zombies", "piles", "🧟", "3 Zombie Cards (in Trash)", "3 Zombie-Karten (im Müll)",
