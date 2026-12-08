@@ -403,6 +403,11 @@ window.DOMINION_TESTS = (function () {
         assertEqual(byId.get("platinum-colony").desc.en, "", "Platinum/Colony has no boilerplate");
         assertEqual(byId.get("potions").desc.en, "", "Potion has no boilerplate");
         assertEqual(byId.get("coffers").desc.en, "", "Coffers has no boilerplate");
+        assert(!byId.get("coffers").cardImages.some((img) => img.img.includes("token_coins")), "Coffers omits metal coin token thumbnail");
+
+        const debtVp = new Map(C.detect({ cards: [cardById.get("engineer"), cardById.get("bishop")], landscapes: [] }).map((c) => [c.id, c]));
+        assertEqual(debtVp.get("debt-tokens").cardImages.length, 0, "Debt tokens use icon + text only");
+        assertEqual(debtVp.get("vp-tokens").cardImages.length, 0, "VP tokens use icon + text only");
 
         // Meaningful setup rules are preserved in EN and DE
         for (const id of ["shelters", "heirloom-pixie", "zombies", "ruins", "trade-route-mat", "journey-token", "sun-tokens", "wooden-cubes", "black-market-deck"]) {

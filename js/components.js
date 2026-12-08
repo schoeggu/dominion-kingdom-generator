@@ -182,18 +182,11 @@ window.DOMINION_COMPONENTS = (function () {
     "potions": [
       { name: { en: "Potion", de: "Trank" }, img: `${COMP}/potion_card.webp` }
     ],
-    "debt-tokens": [
-      { name: { en: "Debt Tokens", de: "Schuldenmarker" }, img: `${COMP}/token_debt.webp`, isLandscape: true }
-    ],
     "coffers": [
-      { name: { en: "Coffers Mat", de: "Taler-Tableau" }, img: `${COMP}/mat_coffers.webp`, isLandscape: true },
-      { name: { en: "Coin Tokens", de: "Metallmünzen" }, img: `${COMP}/token_coins.webp`, isLandscape: true }
+      { name: { en: "Coffers Mat", de: "Taler-Tableau" }, img: `${COMP}/mat_coffers.webp`, isLandscape: true }
     ],
     "villagers": [
       { name: { en: "Coffers / Villagers Mat", de: "Taler- / Dorfbewohner-Tableau" }, img: `${COMP}/mat_coffers_villagers.webp`, isLandscape: true }
-    ],
-    "vp-tokens": [
-      { name: { en: "VP Tokens", de: "Siegespunkt-Marker" }, img: `${COMP}/token_vp.webp`, isLandscape: true }
     ],
     "loot-deck": [
       { name: { en: "Jewels", de: "Juwelen" }, img: `${COMP}/loot_jewels.webp` },
