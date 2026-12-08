@@ -97,11 +97,184 @@ window.DOMINION_STORAGE = (function () {
     }
   }
 
+  const MAX_HISTORY = 50;
+
+  function buildGlobalLookup() {
+    const cards = new Map();
+    const landscapes = new Map();
+    const boons = new Map();
+    for (const setObj of Object.values(window.DOMINION_DATA.sets || {})) {
+      for (const c of setObj.cards || []) cards.set(c.shortId, c);
+      for (const l of setObj.landscapes || []) landscapes.set(l.shortId, l);
+      for (const b of setObj.boons || []) boons.set(b.shortId, b);
+    }
+    return { cards, landscapes, boons };
+  }
+
+  function serializeKingdom(kingdom) {
+    const id = kingdom.historyId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const expansions = Array.from(new Set((kingdom.cards || []).map((c) => c.groupId).filter(Boolean)));
+    return {
+      id,
+      createdAt: kingdom.createdAt || new Date().toISOString(),
+      favorite: Boolean(kingdom.favorite),
+      cards: (kingdom.cards || []).map((c) => c.shortId),
+      landscapes: (kingdom.landscapes || []).map((l) => ({
+        s: l.shortId,
+        t: l.traitTarget ? l.traitTarget.shortId : undefined,
+        o: l.obeliskTarget ? l.obeliskTarget.shortId : undefined
+      })),
+      bane: kingdom.bane ? kingdom.bane.shortId : null,
+      ferryman: kingdom.ferrymanCard ? kingdom.ferrymanCard.shortId : null,
+      mouse: kingdom.mouseCard ? kingdom.mouseCard.shortId : null,
+      riverboat: kingdom.riverboatCard ? kingdom.riverboatCard.shortId : null,
+      army: kingdom.approachingArmyCard ? kingdom.approachingArmyCard.shortId : null,
+      boons: (kingdom.druidBoons || []).map((b) => b.shortId),
+      plat: Boolean(kingdom.usePlatinumColony),
+      shel: Boolean(kingdom.useShelters),
+      expansions
+    };
+  }
+
+  function deserializeKingdom(entry) {
+    if (!entry || !Array.isArray(entry.cards)) return null;
+    const { cards: cardMap, landscapes: lsMap, boons: boonMap } = buildGlobalLookup();
+    const cards = entry.cards.map((sid) => cardMap.get(sid)).filter(Boolean);
+    if (!cards.length) return null;
+
+    const landscapes = (entry.landscapes || [])
+      .map((l) => {
+        const sid = typeof l === "string" ? l : l.s;
+        const base = lsMap.get(sid);
+        if (!base) return null;
+        const copy = { ...base };
+        if (typeof l === "object" && l.t && cardMap.has(l.t)) copy.traitTarget = cardMap.get(l.t);
+        if (typeof l === "object" && l.o && cardMap.has(l.o)) copy.obeliskTarget = cardMap.get(l.o);
+        return copy;
+      })
+      .filter(Boolean);
+
+    const kingdom = {
+      historyId: entry.id,
+      favorite: Boolean(entry.favorite),
+      createdAt: entry.createdAt || new Date().toISOString(),
+      cards,
+      landscapes,
+      bane: entry.bane ? cardMap.get(entry.bane) || null : null,
+      ferrymanCard: entry.ferryman ? cardMap.get(entry.ferryman) || null : null,
+      mouseCard: entry.mouse ? cardMap.get(entry.mouse) || null : null,
+      riverboatCard: entry.riverboat ? cardMap.get(entry.riverboat) || null : null,
+      approachingArmyCard: entry.army ? cardMap.get(entry.army) || null : null,
+      druidBoons: (entry.boons || []).map((sid) => boonMap.get(sid)).filter(Boolean),
+      usePlatinumColony: Boolean(entry.plat),
+      useShelters: Boolean(entry.shel)
+    };
+
+    if (window.DOMINION_COMPONENTS) {
+      kingdom.components = window.DOMINION_COMPONENTS.detect(kingdom);
+    }
+    return kingdom;
+  }
+
+  function addHistoryEntry(kingdom) {
+    const entry = serializeKingdom(kingdom);
+    const list = loadList(KEYS.history);
+    const next = [entry, ...list.filter((e) => e.id !== entry.id)];
+    // Keep all favorites plus up to MAX_HISTORY total entries
+    const favs = next.filter((e) => e.favorite);
+    const nonFavs = next.filter((e) => !e.favorite).slice(0, Math.max(0, MAX_HISTORY - favs.length));
+    const trimmed = [...next].filter((e) => favs.includes(e) || nonFavs.includes(e));
+    saveList(KEYS.history, trimmed);
+    return entry;
+  }
+
+  function toggleHistoryFavorite(id) {
+    const list = loadList(KEYS.history).map((e) => (e.id === id ? { ...e, favorite: !e.favorite } : e));
+    saveList(KEYS.history, list);
+    return list;
+  }
+
+  function deleteHistoryEntry(id) {
+    const list = loadList(KEYS.history).filter((e) => e.id !== id);
+    saveList(KEYS.history, list);
+    return list;
+  }
+
+  function clearHistory(keepFavorites = true) {
+    const list = keepFavorites ? loadList(KEYS.history).filter((e) => e.favorite) : [];
+    saveList(KEYS.history, list);
+    return list;
+  }
+
+  function encodeKingdomHash(kingdom) {
+    const s = serializeKingdom(kingdom);
+    const params = new URLSearchParams();
+    params.set("c", s.cards.join(","));
+    if (s.landscapes.length) {
+      params.set(
+        "l",
+        s.landscapes.map((x) => `${x.s}${x.t ? `:${x.t}` : ""}${x.o ? `@${x.o}` : ""}`).join(",")
+      );
+    }
+    if (s.bane) params.set("b", s.bane);
+    if (s.ferryman) params.set("f", s.ferryman);
+    if (s.mouse) params.set("m", s.mouse);
+    if (s.riverboat) params.set("r", s.riverboat);
+    if (s.army) params.set("a", s.army);
+    if (s.boons.length) params.set("bo", s.boons.join(","));
+    if (s.plat) params.set("p", "1");
+    if (s.shel) params.set("s", "1");
+    return `#k=${params.toString()}`;
+  }
+
+  function decodeKingdomHash(hash) {
+    if (!hash || !hash.startsWith("#k=")) return null;
+    try {
+      const params = new URLSearchParams(hash.slice(3));
+      const cRaw = params.get("c");
+      if (!cRaw) return null;
+      const lRaw = params.get("l") || "";
+      const landscapes = lRaw
+        ? lRaw.split(",").filter(Boolean).map((tok) => {
+            const [beforeAt, o] = tok.split("@");
+            const [s, t] = beforeAt.split(":");
+            return { s, t: t || undefined, o: o || undefined };
+          })
+        : [];
+      const boRaw = params.get("bo") || "";
+      return deserializeKingdom({
+        id: "shared",
+        createdAt: new Date().toISOString(),
+        favorite: false,
+        cards: cRaw.split(",").filter(Boolean),
+        landscapes,
+        bane: params.get("b") || null,
+        ferryman: params.get("f") || null,
+        mouse: params.get("m") || null,
+        riverboat: params.get("r") || null,
+        army: params.get("a") || null,
+        boons: boRaw ? boRaw.split(",").filter(Boolean) : [],
+        plat: params.get("p") === "1",
+        shel: params.get("s") === "1"
+      });
+    } catch {
+      return null;
+    }
+  }
+
   return {
     loadSettings,
     saveSettings,
     loadHistory: () => loadList(KEYS.history),
     saveHistory: (items) => saveList(KEYS.history, items),
+    addHistoryEntry,
+    toggleHistoryFavorite,
+    deleteHistoryEntry,
+    clearHistory,
+    serializeKingdom,
+    deserializeKingdom,
+    encodeKingdomHash,
+    decodeKingdomHash,
     loadFavorites: () => loadList(KEYS.favorites),
     saveFavorites: (items) => saveList(KEYS.favorites, items)
   };

@@ -510,6 +510,69 @@ window.DOMINION_TESTS = (function () {
       });
     });
 
+    // =========================================================================
+    // 8. PHASE 5: KINGDOM HISTORY & SHAREABLE URL HASH
+    // =========================================================================
+    describe("Kingdom History & Shareable URLs", () => {
+      test("history add, favorite/pin, delete, clear (preserving favorites), and deserialize round-trip", () => {
+        if (typeof localStorage === "undefined") return;
+        const prev = localStorage.getItem("dominion_gen_history_v1");
+        try {
+          localStorage.removeItem("dominion_gen_history_v1");
+          const sel = allSelection("2E");
+          const k1 = G.generate(sel, { landscapes: "1", platinum: "always", shelters: "always" }, [], allPromos);
+          const k2 = G.generate(sel, { landscapes: "0", platinum: "never", shelters: "never" }, [], allPromos);
+
+          const e1 = S.addHistoryEntry(k1);
+          const e2 = S.addHistoryEntry(k2);
+          assertEqual(S.loadHistory().length, 2, "two history entries saved");
+
+          S.toggleHistoryFavorite(e1.id);
+          assertEqual(S.loadHistory().find((e) => e.id === e1.id).favorite, true, "entry 1 pinned as favorite");
+
+          S.clearHistory(true);
+          const afterClear = S.loadHistory();
+          assertEqual(afterClear.length, 1, "clearHistory(true) keeps favorites");
+          assertEqual(afterClear[0].id, e1.id, "favorite entry preserved");
+
+          const restored = S.deserializeKingdom(afterClear[0]);
+          assertEqual(restored.cards.length, 10, "restored 10 cards");
+          assertEqual(restored.usePlatinumColony, true, "restored Platinum/Colony flag");
+          assertEqual(restored.useShelters, true, "restored Shelters flag");
+          assert(Array.isArray(restored.components) && restored.components.length > 0, "restored components");
+
+          S.deleteHistoryEntry(e1.id);
+          assertEqual(S.loadHistory().length, 0, "deleted favorite entry");
+        } finally {
+          if (prev === null) localStorage.removeItem("dominion_gen_history_v1");
+          else localStorage.setItem("dominion_gen_history_v1", prev);
+        }
+      });
+
+      test("URL hash encodeKingdomHash / decodeKingdomHash round-trip preserves cards, landscapes, & flags", () => {
+        const sel = allSelection("both");
+        const k = G.generate(
+          sel,
+          { landscapes: "2", platinum: "always", shelters: "always" },
+          [cardById.get("youngwitch")],
+          allPromos
+        );
+        const hash = S.encodeKingdomHash(k);
+        assert(hash.startsWith("#k="), "hash starts with #k=");
+        const decoded = S.decodeKingdomHash(hash);
+        assert(decoded, "hash decoded cleanly");
+        assertEqual(
+          JSON.stringify(decoded.cards.map((c) => c.shortId)),
+          JSON.stringify(k.cards.map((c) => c.shortId)),
+          "10 cards preserved in hash"
+        );
+        assertEqual(decoded.bane?.shortId, k.bane?.shortId, "Bane preserved in hash");
+        assertEqual(decoded.usePlatinumColony, true, "Platinum preserved in hash");
+        assertEqual(decoded.useShelters, true, "Shelters preserved in hash");
+        assertEqual(S.decodeKingdomHash("#invalid"), null, "invalid hash returns null");
+      });
+    });
+
     const allTests = suites.flatMap((s) => s.tests);
     const passed = allTests.filter((t) => t.pass).length;
     return { suites, total: allTests.length, passed, failed: allTests.length - passed };

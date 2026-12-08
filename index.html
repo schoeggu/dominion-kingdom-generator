@@ -21,6 +21,9 @@
           <button type="button" class="lang-btn" data-lang="en">EN</button>
           <button type="button" class="lang-btn" data-lang="de">DE</button>
         </div>
+        <button type="button" id="history-toggle-btn" class="btn btn-sm">
+          🕒 <span id="history-toggle-label">History (0)</span>
+        </button>
         <button type="button" id="header-generate-btn" class="btn btn-primary">
           🎲 <span id="header-generate-label">Generate Kingdom</span>
         </button>
@@ -164,6 +167,19 @@
 
     <div id="error-banner" class="error-banner hidden" role="alert"></div>
 
+    <!-- Kingdom History Panel -->
+    <section id="history-panel" class="panel hidden" aria-labelledby="history-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="history-heading">Kingdom History</h2>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-sm history-tab active" id="history-tab-all">All (0)</button>
+          <button type="button" class="btn btn-sm history-tab" id="history-tab-favs">Favorites (0)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="history-clear-btn">Clear non-favorites</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
     <!-- Empty State -->
     <section id="empty-state" class="panel empty-state">
       <div class="empty-icon">🏰</div>
@@ -175,6 +191,9 @@
     <section id="kingdom-section" class="panel hidden" aria-labelledby="kingdom-heading">
       <div class="panel-header">
         <h2 class="panel-title" id="kingdom-heading">Kingdom Cards</h2>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-sm" id="share-kingdom-btn">🔗 <span id="share-kingdom-label">Copy Share Link</span></button>
+        </div>
       </div>
       <div id="kingdom-grid" class="kingdom-grid"></div>
     </section>

@@ -4,7 +4,9 @@
     kingdom: null,
     lockedShortIds: new Set(),
     promoPanelOpen: false,
-    constraintsOpen: false
+    constraintsOpen: false,
+    historyOpen: false,
+    historyFilter: "all"
   };
 
   const SET_ICON_BASE = "assets/icons";
@@ -66,6 +68,16 @@
     forcedItemsList: document.getElementById("forced-items-list"),
     lblVetoedItems: document.getElementById("lbl-vetoed-items"),
     vetoedItemsList: document.getElementById("vetoed-items-list"),
+    historyToggleBtn: document.getElementById("history-toggle-btn"),
+    historyToggleLabel: document.getElementById("history-toggle-label"),
+    historyPanel: document.getElementById("history-panel"),
+    historyHeading: document.getElementById("history-heading"),
+    historyTabAll: document.getElementById("history-tab-all"),
+    historyTabFavs: document.getElementById("history-tab-favs"),
+    historyClearBtn: document.getElementById("history-clear-btn"),
+    historyList: document.getElementById("history-list"),
+    shareKingdomBtn: document.getElementById("share-kingdom-btn"),
+    shareKingdomLabel: document.getElementById("share-kingdom-label"),
     errorBanner: document.getElementById("error-banner"),
     emptyState: document.getElementById("empty-state"),
     emptyTitle: document.getElementById("empty-title"),
@@ -198,7 +210,11 @@
     els.lblForcedComponents.textContent = tr("constraintsComponentsLabel");
     els.lblForcedItems.textContent = tr("constraintsForcedLabel");
     els.lblVetoedItems.textContent = tr("constraintsVetoedLabel");
+    els.historyHeading.textContent = tr("historyHeading");
+    els.historyClearBtn.textContent = tr("historyClear");
+    els.shareKingdomLabel.textContent = tr("shareKingdom");
     renderConstraints();
+    renderHistory();
 
     els.emptyTitle.textContent = tr("emptyStateTitle");
     els.emptyDesc.textContent = tr("emptyStateDesc");
@@ -1060,6 +1076,108 @@
     }
   }
 
+  function updateShareHash(kingdom) {
+    if (!kingdom || !window.history?.replaceState) return;
+    try {
+      const hash = window.DOMINION_STORAGE.encodeKingdomHash(kingdom);
+      window.history.replaceState(null, "", hash);
+    } catch {
+      // Ignore in restricted environments
+    }
+  }
+
+  function renderHistory() {
+    const entries = window.DOMINION_STORAGE.loadHistory();
+    const favCount = entries.filter((e) => e.favorite).length;
+
+    els.historyToggleLabel.textContent = state.historyOpen
+      ? tr("historyHide")
+      : tr("historyShow", { count: entries.length });
+    els.historyPanel.classList.toggle("hidden", !state.historyOpen);
+
+    els.historyTabAll.textContent = tr("historyTabAll", { count: entries.length });
+    els.historyTabFavs.textContent = tr("historyTabFavs", { count: favCount });
+    els.historyTabAll.classList.toggle("active", state.historyFilter === "all");
+    els.historyTabFavs.classList.toggle("active", state.historyFilter === "favs");
+    els.historyClearBtn.classList.toggle("hidden", entries.length === favCount);
+
+    const visible = state.historyFilter === "favs" ? entries.filter((e) => e.favorite) : entries;
+    els.historyList.innerHTML = "";
+
+    if (!visible.length) {
+      const empty = document.createElement("div");
+      empty.className = "history-empty";
+      empty.textContent = state.historyFilter === "favs" ? tr("historyEmptyFavs") : tr("historyEmpty");
+      els.historyList.appendChild(empty);
+      return;
+    }
+
+    for (const entry of visible) {
+      const row = document.createElement("div");
+      row.className = `history-item${entry.favorite ? " is-fav" : ""}`;
+
+      const dateStr = new Date(entry.createdAt).toLocaleString(lang() === "de" ? "de-DE" : "en-US", {
+        dateStyle: "short",
+        timeStyle: "short"
+      });
+      const cardNames = (entry.cards || []).map((sid) => itemDisplayName(sid)).join(", ");
+      const lsNames = (entry.landscapes || []).map((l) => itemDisplayName(typeof l === "string" ? l : l.s)).join(", ");
+      const expNames = (entry.expansions || []).map((gid) => groupName(gid)).join(" • ");
+
+      row.innerHTML = `
+        <div class="history-info">
+          <div class="history-meta-row">
+            <span class="history-date">${escapeHtml(dateStr)}</span>
+            ${expNames ? `<span class="history-sets">${escapeHtml(expNames)}</span>` : ""}
+          </div>
+          <div class="history-cards">${escapeHtml(cardNames)}</div>
+          ${lsNames ? `<div class="history-landscapes">${escapeHtml(lsNames)}</div>` : ""}
+        </div>
+      `;
+
+      const actions = document.createElement("div");
+      actions.className = "history-actions";
+
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "btn btn-sm";
+      loadBtn.textContent = tr("historyRestore");
+      loadBtn.addEventListener("click", () => {
+        const restored = window.DOMINION_STORAGE.deserializeKingdom(entry);
+        if (restored) {
+          state.lockedShortIds.clear();
+          state.kingdom = restored;
+          updateShareHash(restored);
+          renderKingdom();
+        }
+      });
+
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `icon-btn${entry.favorite ? " active" : ""}`;
+      favBtn.title = entry.favorite ? tr("historyUnpin") : tr("historyPin");
+      favBtn.textContent = entry.favorite ? "★" : "☆";
+      favBtn.addEventListener("click", () => {
+        window.DOMINION_STORAGE.toggleHistoryFavorite(entry.id);
+        renderHistory();
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-btn icon-btn-veto";
+      delBtn.title = tr("historyDelete");
+      delBtn.textContent = "🗑";
+      delBtn.addEventListener("click", () => {
+        window.DOMINION_STORAGE.deleteHistoryEntry(entry.id);
+        renderHistory();
+      });
+
+      actions.append(loadBtn, favBtn, delBtn);
+      row.appendChild(actions);
+      els.historyList.appendChild(row);
+    }
+  }
+
   function handleGenerate() {
     els.errorBanner.classList.add("hidden");
     const lockedCards = state.kingdom
@@ -1081,8 +1199,12 @@
       return;
     }
 
+    const saved = window.DOMINION_STORAGE.addHistoryEntry(result);
+    result.historyId = saved.id;
     state.kingdom = result;
+    updateShareHash(result);
     renderKingdom();
+    renderHistory();
   }
 
   function syncOptionControls() {
@@ -1188,6 +1310,36 @@
     });
 
     els.constraintsSearch.addEventListener("input", renderConstraintSearchResults);
+
+    // History panel & share link
+    els.historyToggleBtn.addEventListener("click", () => {
+      state.historyOpen = !state.historyOpen;
+      renderHistory();
+    });
+    els.historyTabAll.addEventListener("click", () => {
+      state.historyFilter = "all";
+      renderHistory();
+    });
+    els.historyTabFavs.addEventListener("click", () => {
+      state.historyFilter = "favs";
+      renderHistory();
+    });
+    els.historyClearBtn.addEventListener("click", () => {
+      window.DOMINION_STORAGE.clearHistory(true);
+      renderHistory();
+    });
+    els.shareKingdomBtn.addEventListener("click", () => {
+      if (!state.kingdom) return;
+      updateShareHash(state.kingdom);
+      const url = window.location.href;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      els.shareKingdomLabel.textContent = tr("shareCopied");
+      setTimeout(() => {
+        els.shareKingdomLabel.textContent = tr("shareKingdom");
+      }, 1800);
+    });
     els.optPlatinum.addEventListener("change", () => {
       state.settings.options.platinum = els.optPlatinum.value;
       window.DOMINION_STORAGE.saveSettings(state.settings);
@@ -1217,5 +1369,12 @@
   updateStaticTranslations();
   renderExpansions();
   bindEvents();
-  handleGenerate();
+
+  const fromHash = window.DOMINION_STORAGE.decodeKingdomHash(window.location.hash);
+  if (fromHash) {
+    state.kingdom = fromHash;
+    renderKingdom();
+  } else {
+    handleGenerate();
+  }
 })();
