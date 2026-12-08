@@ -528,6 +528,11 @@
           ? `<div class="trait-note">${escapeHtml(tr("traitTarget"))}: <strong>${escapeHtml(ls.traitTarget.name[lang()] || ls.traitTarget.name.en)}</strong></div>`
           : ""
       }
+      ${
+        ls.obeliskTarget
+          ? `<div class="trait-note">${escapeHtml(tr("obeliskTarget"))}: <strong>${escapeHtml(ls.obeliskTarget.name[lang()] || ls.obeliskTarget.name.en)}</strong></div>`
+          : ""
+      }
       <div class="card-sub-row">
         <span class="card-set-badge">${escapeHtml(setLabel)}</span>
       </div>
@@ -655,11 +660,14 @@
       els.kingdomGrid.appendChild(createCardElement(card, idx));
     });
 
-    // Landscapes & Special Setup Cards (Bane, Ferryman, Druid Boons)
+    // Landscapes & Special Setup Cards (Bane, Ferryman, Way of the Mouse, Riverboat, Approaching Army, Druid Boons)
     const hasSpecials =
       (state.kingdom.landscapes && state.kingdom.landscapes.length > 0) ||
       state.kingdom.bane ||
       state.kingdom.ferrymanCard ||
+      state.kingdom.mouseCard ||
+      state.kingdom.riverboatCard ||
+      state.kingdom.approachingArmyCard ||
       (state.kingdom.druidBoons && state.kingdom.druidBoons.length > 0);
 
     if (hasSpecials) {
@@ -682,6 +690,30 @@
           createCardElement(state.kingdom.ferrymanCard, -1, {
             isSpecial: true,
             specialBadge: tr("ferrymanLabel")
+          })
+        );
+      }
+      if (state.kingdom.mouseCard) {
+        els.landscapesGrid.appendChild(
+          createCardElement(state.kingdom.mouseCard, -1, {
+            isSpecial: true,
+            specialBadge: tr("mouseLabel")
+          })
+        );
+      }
+      if (state.kingdom.riverboatCard) {
+        els.landscapesGrid.appendChild(
+          createCardElement(state.kingdom.riverboatCard, -1, {
+            isSpecial: true,
+            specialBadge: tr("riverboatLabel")
+          })
+        );
+      }
+      if (state.kingdom.approachingArmyCard) {
+        els.landscapesGrid.appendChild(
+          createCardElement(state.kingdom.approachingArmyCard, -1, {
+            isSpecial: true,
+            specialBadge: tr("approachingArmyLabel")
           })
         );
       }

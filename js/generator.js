@@ -82,6 +82,194 @@ window.DOMINION_GENERATOR = (function () {
     return picked.groupId === targetGroupId;
   }
 
+  function pickUnused(poolCards, usedShortIds, predicate) {
+    const candidates = shuffle(poolCards.filter((c) => !usedShortIds.has(c.shortId) && predicate(c)));
+    if (!candidates.length) return null;
+    usedShortIds.add(candidates[0].shortId);
+    return candidates[0];
+  }
+
+  /**
+   * Synchronize all rulebook-mandated special setup cards & landscape targets
+   * (Bane, Ferryman, Way of the Mouse, Riverboat, Approaching Army, Druid Boons,
+   * Ally for Liaisons, Prophecy for Omens, non-overlapping Trait targets, Obelisk target).
+   */
+  function syncSpecials(kingdom, pool) {
+    const chosen = kingdom.cards || [];
+    const used = new Set(chosen.map((c) => c.shortId));
+    const poolCards = pool.cards;
+
+    // 1. Auto-add/remove Ally for Liaisons and Prophecy for Omens (base check on chosen first)
+    const landscapes = [...(kingdom.landscapes || [])];
+
+    const hasCard = (sid) =>
+      chosen.some((c) => c.shortId === sid) ||
+      kingdom.bane?.shortId === sid ||
+      kingdom.ferrymanCard?.shortId === sid ||
+      kingdom.mouseCard?.shortId === sid ||
+      kingdom.riverboatCard?.shortId === sid ||
+      kingdom.approachingArmyCard?.shortId === sid;
+
+    // Keep existing valid special cards if their trigger is still present, else clear/pick
+    let bane = kingdom.bane && !used.has(kingdom.bane.shortId) ? kingdom.bane : null;
+    if (chosen.some((c) => c.shortId === "youngwitch")) {
+      if (bane) used.add(bane.shortId);
+      else {
+        bane = pickUnused(
+          poolCards,
+          used,
+          (c) => c.cost.potion === 0 && c.cost.debt === 0 && (c.cost.coins === 2 || c.cost.coins === 3)
+        );
+      }
+    } else {
+      bane = null;
+    }
+
+    let ferrymanCard = kingdom.ferrymanCard && !used.has(kingdom.ferrymanCard.shortId) ? kingdom.ferrymanCard : null;
+    if (chosen.some((c) => c.shortId === "ferryman")) {
+      if (ferrymanCard) used.add(ferrymanCard.shortId);
+      else {
+        ferrymanCard = pickUnused(
+          poolCards,
+          used,
+          (c) => c.cost.potion === 0 && c.cost.debt === 0 && (c.cost.coins === 3 || c.cost.coins === 4)
+        );
+      }
+    } else {
+      ferrymanCard = null;
+    }
+
+    // Way of the Mouse (Menagerie): unused non-Duration Action costing $2 or $3
+    const hasWayOfMouse = landscapes.some((l) => l.shortId === "wayofthemouse");
+    let mouseCard = kingdom.mouseCard && !used.has(kingdom.mouseCard.shortId) ? kingdom.mouseCard : null;
+    if (hasWayOfMouse) {
+      if (mouseCard) used.add(mouseCard.shortId);
+      else {
+        mouseCard = pickUnused(
+          poolCards,
+          used,
+          (c) =>
+            c.types.includes("Action") &&
+            !c.types.includes("Duration") &&
+            c.cost.potion === 0 &&
+            c.cost.debt === 0 &&
+            (c.cost.coins === 2 || c.cost.coins === 3)
+        );
+      }
+    } else {
+      mouseCard = null;
+    }
+
+    // Riverboat (Rising Sun): unused non-Duration Action costing exactly $5
+    let riverboatCard = kingdom.riverboatCard && !used.has(kingdom.riverboatCard.shortId) ? kingdom.riverboatCard : null;
+    if (chosen.some((c) => c.shortId === "riverboat")) {
+      if (riverboatCard) used.add(riverboatCard.shortId);
+      else {
+        riverboatCard = pickUnused(
+          poolCards,
+          used,
+          (c) =>
+            c.types.includes("Action") &&
+            !c.types.includes("Duration") &&
+            c.cost.potion === 0 &&
+            c.cost.debt === 0 &&
+            c.cost.coins === 5
+        );
+      }
+    } else {
+      riverboatCard = null;
+    }
+
+    // Check Liaisons & Omens across kingdom + extra setup cards
+    const activeCards = [chosen, bane, ferrymanCard, mouseCard, riverboatCard].flat().filter(Boolean);
+    const hasLiaison = activeCards.some((c) => c.flags?.isLiaison || c.types.includes("Liaison"));
+    const hasOmen = activeCards.some((c) => c.flags?.isOmen || c.types.includes("Omen"));
+
+    let updatedLandscapes = landscapes.filter((l) => {
+      if (l.kind === "ally" && !hasLiaison) return false;
+      if (l.kind === "prophecy" && !hasOmen) return false;
+      return true;
+    });
+
+    if (hasLiaison && !updatedLandscapes.some((l) => l.kind === "ally")) {
+      const allies = window.DOMINION_DATA.sets.allies?.landscapes.filter((l) => l.kind === "ally") || [];
+      if (allies.length) updatedLandscapes.push(allies[randInt(allies.length)]);
+    }
+    if (hasOmen && !updatedLandscapes.some((l) => l.kind === "prophecy")) {
+      const prophecies = window.DOMINION_DATA.sets.risingsun?.landscapes.filter((l) => l.kind === "prophecy") || [];
+      if (prophecies.length) updatedLandscapes.push(prophecies[randInt(prophecies.length)]);
+    }
+
+    // Approaching Army (Rising Sun Prophecy): add an unused Attack Kingdom card pile to Supply
+    const hasApproachingArmy = updatedLandscapes.some((l) => l.shortId === "approachingarmy");
+    let approachingArmyCard =
+      kingdom.approachingArmyCard && !used.has(kingdom.approachingArmyCard.shortId)
+        ? kingdom.approachingArmyCard
+        : null;
+    if (hasApproachingArmy) {
+      if (approachingArmyCard) used.add(approachingArmyCard.shortId);
+      else {
+        approachingArmyCard = pickUnused(poolCards, used, (c) => c.types.includes("Attack"));
+      }
+    } else {
+      approachingArmyCard = null;
+    }
+
+    // Druid Boons (3 random Boons from Nocturne)
+    const allSetupCards = [...activeCards, approachingArmyCard].filter(Boolean);
+    let druidBoons = kingdom.druidBoons || [];
+    if (allSetupCards.some((c) => c.shortId === "druid")) {
+      if (!druidBoons.length) {
+        const nocturne = window.DOMINION_DATA.sets.nocturne;
+        druidBoons = nocturne?.boons ? shuffle(nocturne.boons).slice(0, 3) : [];
+      }
+    } else {
+      druidBoons = [];
+    }
+
+    // Assign Trait targets (Plunder rule: Action or Treasure Supply pile, never two Traits on same pile)
+    // and Obelisk target (Empires rule: Action Supply pile)
+    const supplyCards = [...chosen, bane, approachingArmyCard].filter(Boolean);
+    const supplyIds = new Set(supplyCards.map((c) => c.shortId));
+    const usedTraitTargets = new Set();
+
+    updatedLandscapes = updatedLandscapes.map((ls) => {
+      if (ls.kind === "trait") {
+        let target = ls.traitTarget && supplyIds.has(ls.traitTarget.shortId) && !usedTraitTargets.has(ls.traitTarget.shortId)
+          ? ls.traitTarget
+          : null;
+        if (!target) {
+          const eligible = supplyCards.filter(
+            (c) => (c.types.includes("Action") || c.types.includes("Treasure")) && !usedTraitTargets.has(c.shortId)
+          );
+          target = eligible.length ? eligible[randInt(eligible.length)] : null;
+        }
+        if (target) usedTraitTargets.add(target.shortId);
+        return { ...ls, traitTarget: target };
+      }
+      if (ls.shortId === "obelisk") {
+        let target = ls.obeliskTarget && supplyIds.has(ls.obeliskTarget.shortId) ? ls.obeliskTarget : null;
+        if (!target) {
+          const eligible = supplyCards.filter((c) => c.types.includes("Action"));
+          target = eligible.length ? eligible[randInt(eligible.length)] : null;
+        }
+        return { ...ls, obeliskTarget: target };
+      }
+      return ls;
+    });
+
+    return {
+      ...kingdom,
+      landscapes: updatedLandscapes,
+      bane,
+      ferrymanCard,
+      mouseCard,
+      riverboatCard,
+      approachingArmyCard,
+      druidBoons
+    };
+  }
+
   function generate(selection, options, lockedCards, enabledPromos) {
     const pool = buildPool(selection, enabledPromos);
     if (pool.cards.length < 10) {
@@ -102,41 +290,6 @@ window.DOMINION_GENERATOR = (function () {
     const remainingPool = shuffle(pool.cards.filter((c) => !usedShortIds.has(c.shortId)));
     const needed = 10 - kept.length;
     const chosen = [...kept, ...remainingPool.slice(0, needed)];
-    const leftover = remainingPool.slice(needed);
-
-    // Special setup cards
-    let bane = null;
-    if (chosen.some((c) => c.shortId === "youngwitch")) {
-      const baneCandidates = leftover.filter(
-        (c) => c.cost.potion === 0 && c.cost.debt === 0 && (c.cost.coins === 2 || c.cost.coins === 3)
-      );
-      if (baneCandidates.length > 0) {
-        bane = baneCandidates[0];
-      }
-    }
-
-    let ferrymanCard = null;
-    if (chosen.some((c) => c.shortId === "ferryman")) {
-      const ferryCandidates = leftover.filter(
-        (c) =>
-          (!bane || c.shortId !== bane.shortId) &&
-          c.cost.potion === 0 &&
-          c.cost.debt === 0 &&
-          (c.cost.coins === 3 || c.cost.coins === 4)
-      );
-      if (ferryCandidates.length > 0) {
-        ferrymanCard = ferryCandidates[0];
-      }
-    }
-
-    // Druid Boons (3 random Boons from Nocturne)
-    let druidBoons = [];
-    if (chosen.some((c) => c.shortId === "druid")) {
-      const nocturne = window.DOMINION_DATA.sets.nocturne;
-      if (nocturne && nocturne.boons) {
-        druidBoons = shuffle(nocturne.boons).slice(0, 3);
-      }
-    }
 
     // Landscapes (Events, Landmarks, Projects, Ways, Traits)
     // Allies and Prophecies are triggered ONLY by Liaisons / Omens respectively
@@ -158,35 +311,7 @@ window.DOMINION_GENERATOR = (function () {
       // Official rule: at most 1 Way per game
       if (ls.kind === "way" && hasWay) continue;
       if (ls.kind === "way") hasWay = true;
-
-      // If Trait, assign it to a random Action or Treasure card in the kingdom
-      if (ls.kind === "trait") {
-        const eligibleTargets = chosen.filter(
-          (c) => c.types.includes("Action") || c.types.includes("Treasure")
-        );
-        const target = eligibleTargets.length ? eligibleTargets[randInt(eligibleTargets.length)] : null;
-        pickedLandscapes.push({ ...ls, traitTarget: target });
-      } else {
-        pickedLandscapes.push(ls);
-      }
-    }
-
-    // Auto-add 1 Ally if any Liaison card is in the kingdom
-    const hasLiaison = chosen.some((c) => c.flags.isLiaison || c.types.includes("Liaison"));
-    if (hasLiaison) {
-      const allies = window.DOMINION_DATA.sets.allies?.landscapes.filter((l) => l.kind === "ally") || [];
-      if (allies.length) {
-        pickedLandscapes.push(allies[randInt(allies.length)]);
-      }
-    }
-
-    // Auto-add 1 Prophecy if any Omen card is in the kingdom
-    const hasOmen = chosen.some((c) => c.flags.isOmen || c.types.includes("Omen"));
-    if (hasOmen) {
-      const prophecies = window.DOMINION_DATA.sets.risingsun?.landscapes.filter((l) => l.kind === "prophecy") || [];
-      if (prophecies.length) {
-        pickedLandscapes.push(prophecies[randInt(prophecies.length)]);
-      }
+      pickedLandscapes.push(ls);
     }
 
     // Platinum/Colony & Shelters
@@ -207,17 +332,21 @@ window.DOMINION_GENERATOR = (function () {
         ? false
         : decideProportional("official", chosen, "darkages");
 
-    const kingdom = {
+    let kingdom = {
       cards: chosen,
       landscapes: pickedLandscapes,
-      bane,
-      ferrymanCard,
-      druidBoons,
+      bane: null,
+      ferrymanCard: null,
+      mouseCard: null,
+      riverboatCard: null,
+      approachingArmyCard: null,
+      druidBoons: [],
       usePlatinumColony,
       useShelters,
       createdAt: new Date().toISOString()
     };
 
+    kingdom = syncSpecials(kingdom, pool);
     kingdom.components = window.DOMINION_COMPONENTS.detect(kingdom);
     return kingdom;
   }
@@ -230,6 +359,9 @@ window.DOMINION_GENERATOR = (function () {
     const used = new Set(kingdom.cards.map((c) => c.shortId));
     if (kingdom.bane) used.add(kingdom.bane.shortId);
     if (kingdom.ferrymanCard) used.add(kingdom.ferrymanCard.shortId);
+    if (kingdom.mouseCard) used.add(kingdom.mouseCard.shortId);
+    if (kingdom.riverboatCard) used.add(kingdom.riverboatCard.shortId);
+    if (kingdom.approachingArmyCard) used.add(kingdom.approachingArmyCard.shortId);
 
     const candidates = pool.cards.filter((c) => !used.has(c.shortId));
     if (!candidates.length) return kingdom;
@@ -238,26 +370,7 @@ window.DOMINION_GENERATOR = (function () {
     const updatedCards = [...kingdom.cards];
     updatedCards[cardIndex] = replacement;
 
-    const updated = { ...kingdom, cards: updatedCards };
-
-    // Refresh Young Witch Bane if needed
-    if (updatedCards.some((c) => c.shortId === "youngwitch") && !updated.bane) {
-      const banePool = candidates.filter(
-        (c) => c.shortId !== replacement.shortId && c.cost.potion === 0 && c.cost.debt === 0 && (c.cost.coins === 2 || c.cost.coins === 3)
-      );
-      updated.bane = banePool.length ? banePool[randInt(banePool.length)] : null;
-    } else if (!updatedCards.some((c) => c.shortId === "youngwitch")) {
-      updated.bane = null;
-    }
-
-    // Refresh Druid Boons if needed
-    if (updatedCards.some((c) => c.shortId === "druid") && (!updated.druidBoons || !updated.druidBoons.length)) {
-      const nocturne = window.DOMINION_DATA.sets.nocturne;
-      updated.druidBoons = nocturne?.boons ? shuffle(nocturne.boons).slice(0, 3) : [];
-    } else if (!updatedCards.some((c) => c.shortId === "druid")) {
-      updated.druidBoons = [];
-    }
-
+    let updated = syncSpecials({ ...kingdom, cards: updatedCards }, pool);
     updated.components = window.DOMINION_COMPONENTS.detect(updated);
     return updated;
   }
