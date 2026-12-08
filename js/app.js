@@ -31,7 +31,6 @@
   // DOM references
   const els = {
     appTitle: document.getElementById("app-title"),
-    appSubtitle: document.getElementById("app-subtitle"),
     headerGenBtn: document.getElementById("header-generate-btn"),
     headerGenLabel: document.getElementById("header-generate-label"),
     expHeading: document.getElementById("expansions-heading"),
@@ -53,7 +52,6 @@
     btnPromoAll: document.getElementById("btn-promo-all"),
     btnPromoNone: document.getElementById("btn-promo-none"),
     btnSelectAll: document.getElementById("btn-select-all"),
-    btnBaseOnly: document.getElementById("btn-base-only"),
     btnSelectNone: document.getElementById("btn-select-none"),
     optLandscapes: document.getElementById("opt-landscapes"),
     optPlatinum: document.getElementById("opt-platinum"),
@@ -97,6 +95,12 @@
     componentsHeading: document.getElementById("components-heading"),
     componentsContainer: document.getElementById("components-container"),
     footerCredit: document.getElementById("footer-credit"),
+    noticesOpenBtn: document.getElementById("notices-open-btn"),
+    footerGithubLink: document.getElementById("footer-github-link"),
+    noticesModal: document.getElementById("notices-modal"),
+    noticesModalTitle: document.getElementById("notices-modal-title"),
+    noticesModalContent: document.getElementById("notices-modal-content"),
+    noticesCloseBtn: document.getElementById("notices-close-btn"),
     modal: document.getElementById("card-modal"),
     modalBox: document.getElementById("modal-card-box"),
     modalImg: document.getElementById("modal-img"),
@@ -175,12 +179,10 @@
     document.documentElement.lang = lang();
     document.title = tr("appTitle");
     els.appTitle.textContent = tr("appTitle");
-    els.appSubtitle.textContent = tr("appSubtitle");
     els.headerGenLabel.textContent = tr("generateBtn");
     els.expHeading.textContent = tr("expansionsHeading");
     els.expSubHeading.textContent = tr("expansionsSubHeading");
     els.btnSelectAll.textContent = tr("selectAll");
-    els.btnBaseOnly.textContent = tr("presetBaseOnly");
     els.btnSelectNone.textContent = tr("selectNone");
     els.promoHeading.textContent = tr("promoHeading");
     els.btnPromoAll.textContent = tr("promoAll");
@@ -231,6 +233,10 @@
     els.landscapesHeading.textContent = tr("landscapesSectionHeading");
     els.componentsHeading.textContent = tr("componentsHeading");
     els.footerCredit.textContent = tr("footerCredit");
+    els.noticesOpenBtn.textContent = tr("footerNotices");
+    els.footerGithubLink.textContent = tr("footerGithub");
+    els.noticesModalTitle.textContent = tr("noticesModalTitle");
+    els.noticesCloseBtn.textContent = tr("close");
     els.modalCloseBtn.textContent = tr("close");
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -506,6 +512,27 @@
     const tile = document.createElement("article");
     tile.className = `card-tile${showImage ? "" : " mode-none"} accent-${pType}${isLocked ? " locked" : ""}`;
 
+    const header = document.createElement("div");
+    header.className = "card-header";
+    header.title = tr("zoomCard");
+    header.addEventListener("click", () => openModal(card, false, specialBadge));
+
+    if (specialBadge) {
+      const badgeEl = document.createElement("div");
+      badgeEl.innerHTML = `<span class="kind-badge">${escapeHtml(specialBadge)}</span>`;
+      header.appendChild(badgeEl);
+    }
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "card-title-row";
+    titleRow.innerHTML = `
+      <div class="card-name">${escapeHtml(cardTitle)}</div>
+      <div class="card-cost">${formatCostHTML(card.cost)}</div>
+    `;
+    header.appendChild(titleRow);
+
+    tile.appendChild(header);
+
     if (showImage) {
       const artWrap = document.createElement("div");
       artWrap.className = `card-art-wrap${isArtOnly ? " art-only" : ""}`;
@@ -540,21 +567,7 @@
       meta.addEventListener("click", () => openModal(card, false, specialBadge));
     }
 
-    if (specialBadge) {
-      const badgeEl = document.createElement("div");
-      badgeEl.innerHTML = `<span class="kind-badge">${escapeHtml(specialBadge)}</span>`;
-      meta.appendChild(badgeEl);
-    }
-
-    const titleRow = document.createElement("div");
-    titleRow.className = "card-title-row";
-    titleRow.innerHTML = `
-      <div class="card-name">${escapeHtml(cardTitle)}</div>
-      <div class="card-cost">${formatCostHTML(card.cost)}</div>
-    `;
-    meta.appendChild(titleRow);
-
-    // Card types are always shown
+    // Card types are always shown below the image
     const typesEl = document.createElement("div");
     typesEl.className = "card-types-line";
     typesEl.textContent = translateTypes(card.types);
@@ -653,6 +666,21 @@
     const title = ls.name[lang()] || ls.name.en;
     const kindLabel = tr(`kinds.${ls.kind}`);
     const setLabel = groupName(ls.groupId);
+    const costHtml = ls.cost && (ls.cost.coins > 0 || ls.cost.debt > 0 || ls.cost.potion > 0)
+      ? formatCostHTML(ls.cost)
+      : "";
+
+    const header = document.createElement("div");
+    header.className = "card-header";
+    header.title = tr("zoomCard");
+    header.addEventListener("click", () => openModal(ls, true, kindLabel));
+    header.innerHTML = `
+      <div class="card-title-row">
+        <div class="card-name">${escapeHtml(title)}</div>
+        <div class="card-cost">${costHtml}</div>
+      </div>
+    `;
+    tile.appendChild(header);
 
     if (showImage) {
       const artWrap = document.createElement("div");
@@ -686,19 +714,10 @@
       meta.addEventListener("click", () => openModal(ls, true, kindLabel));
     }
 
-    const costHtml = ls.cost && (ls.cost.coins > 0 || ls.cost.debt > 0 || ls.cost.potion > 0)
-      ? formatCostHTML(ls.cost)
-      : "";
     const rulesHtml = showText ? formatRulesHTML(ls.text) : "";
 
     meta.innerHTML = `
-      <div class="card-title-row">
-        <div>
-          <span class="kind-badge">${escapeHtml(kindLabel)}</span>
-          <div class="card-name" style="margin-top:4px;">${escapeHtml(title)}</div>
-        </div>
-        <div class="card-cost">${costHtml}</div>
-      </div>
+      <div class="card-types-line">${escapeHtml(kindLabel)}</div>
       ${rulesHtml ? `<div class="card-rules-text">${rulesHtml}</div>` : ""}
       ${
         ls.traitTarget
@@ -925,6 +944,130 @@
 
   function closeModal() {
     els.modal.classList.remove("open");
+  }
+
+  function formatInlineMarkdown(raw) {
+    let html = escapeHtml(raw);
+    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+    html = html.replace(/&lt;(https?:\/\/[^&\s]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return html;
+  }
+
+  function renderMarkdownToHtml(md) {
+    const lines = String(md || "").replace(/\r\n?/g, "\n").split("\n");
+    const out = [];
+    let inCode = false;
+    let codeBuf = [];
+    let inList = false;
+    let paraBuf = [];
+
+    const flushPara = () => {
+      if (paraBuf.length) {
+        out.push(`<p>${formatInlineMarkdown(paraBuf.join(" "))}</p>`);
+        paraBuf = [];
+      }
+    };
+    const closeList = () => {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+    };
+
+    for (const line of lines) {
+      if (inCode) {
+        if (/^```/.test(line.trim())) {
+          out.push(`<pre><code>${escapeHtml(codeBuf.join("\n"))}</code></pre>`);
+          codeBuf = [];
+          inCode = false;
+        } else {
+          codeBuf.push(line);
+        }
+        continue;
+      }
+
+      if (/^```/.test(line.trim())) {
+        flushPara();
+        closeList();
+        inCode = true;
+        continue;
+      }
+
+      if (/^---+$/.test(line.trim())) {
+        flushPara();
+        closeList();
+        out.push("<hr />");
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushPara();
+        closeList();
+        const level = Math.min(heading[1].length + 2, 5);
+        out.push(`<h${level}>${formatInlineMarkdown(heading[2].trim())}</h${level}>`);
+        continue;
+      }
+
+      const bullet = line.match(/^\s*-\s+(.+)$/);
+      if (bullet) {
+        flushPara();
+        if (!inList) {
+          out.push("<ul>");
+          inList = true;
+        }
+        out.push(`<li>${formatInlineMarkdown(bullet[1].trim())}</li>`);
+        continue;
+      }
+
+      if (!line.trim()) {
+        flushPara();
+        closeList();
+        continue;
+      }
+
+      paraBuf.push(line.trim());
+    }
+
+    flushPara();
+    closeList();
+    if (inCode && codeBuf.length) {
+      out.push(`<pre><code>${escapeHtml(codeBuf.join("\n"))}</code></pre>`);
+    }
+    return out.join("\n");
+  }
+
+  let noticesLoadedHtml = null;
+  const NOTICES_FALLBACK =
+    "## Dominion Game Assets & Rules Text (All Rights Reserved)\n\n" +
+    "*Dominion* and all of its expansions, card names, card rules texts, card artwork, player mats, tokens, and expansion icons are © **Rio Grande Games** / **ASS Altenburger**.\n\n" +
+    "- This project is an **unofficial, non-commercial fan tool**.\n" +
+    "- No copyrighted card images, icons, or mats are bundled in this repository; assets are loaded at runtime from upstream sources:\n" +
+    "- [blakevanlan/KingdomCreator](https://github.com/blakevanlan/KingdomCreator) (MIT License)\n" +
+    "- [sumpfork/dominiontabs](https://github.com/sumpfork/dominiontabs) (MIT License, with Rio Grande Games non-commercial exception)";
+
+  async function openNoticesModal() {
+    els.noticesModal.classList.add("open");
+    if (noticesLoadedHtml !== null) {
+      els.noticesModalContent.innerHTML = noticesLoadedHtml;
+      return;
+    }
+    els.noticesModalContent.innerHTML = "<p>Loading…</p>";
+    try {
+      const resp = await fetch("THIRD_PARTY_NOTICES.md");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      noticesLoadedHtml = renderMarkdownToHtml(await resp.text());
+    } catch {
+      noticesLoadedHtml = renderMarkdownToHtml(NOTICES_FALLBACK);
+    }
+    els.noticesModalContent.innerHTML = noticesLoadedHtml;
+  }
+
+  function closeNoticesModal() {
+    els.noticesModal.classList.remove("open");
   }
 
   function getConstraints() {
@@ -1298,15 +1441,6 @@
       renderExpansions();
     });
 
-    els.btnBaseOnly.addEventListener("click", () => {
-      for (const g of window.DOMINION_DATA.groups) {
-        const cur = state.settings.selection[g.id] || { edition: g.editions["2E"] ? "2E" : "1E" };
-        state.settings.selection[g.id] = { ...cur, enabled: g.id === "base" };
-      }
-      window.DOMINION_STORAGE.saveSettings(state.settings);
-      renderExpansions();
-    });
-
     els.btnSelectNone.addEventListener("click", () => {
       for (const g of window.DOMINION_DATA.groups) {
         const cur = state.settings.selection[g.id] || { edition: g.editions["2E"] ? "2E" : "1E" };
@@ -1434,9 +1568,15 @@
     els.modal.addEventListener("click", (e) => {
       if (e.target === els.modal) closeModal();
     });
+    els.noticesOpenBtn.addEventListener("click", openNoticesModal);
+    els.noticesCloseBtn.addEventListener("click", closeNoticesModal);
+    els.noticesModal.addEventListener("click", (e) => {
+      if (e.target === els.noticesModal) closeNoticesModal();
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeModal();
+        closeNoticesModal();
         if (state.openMenu) {
           state.openMenu = null;
           renderToolbarMenus();

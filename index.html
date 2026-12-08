@@ -13,7 +13,6 @@
         <div class="brand-crest" aria-hidden="true">♛</div>
         <div>
           <h1 id="app-title">Dominion Kingdom Generator</h1>
-          <p id="app-subtitle">Select your expansions and generate a balanced 10-card Kingdom</p>
         </div>
       </div>
       <div class="header-actions">
@@ -57,7 +56,6 @@
           <h3 class="setup-subheading" id="expansions-subheading">Expansions & Editions</h3>
           <div class="toolbar-actions">
             <button type="button" class="btn btn-sm" id="btn-select-all">Select All</button>
-            <button type="button" class="btn btn-sm" id="btn-base-only">Base Only</button>
             <button type="button" class="btn btn-sm" id="btn-select-none">Clear</button>
           </div>
         </div>
@@ -234,7 +232,28 @@
 
   <footer class="app-footer">
     <p id="footer-credit"></p>
+    <div class="footer-links">
+      <button type="button" id="notices-open-btn" class="footer-link-btn">Third-Party Notices</button>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a id="footer-github-link" class="footer-link" href="https://github.com/schoeggu/dominion-kingdom-generator" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
   </footer>
+
+  <!-- Third-Party Notices Modal -->
+  <div id="notices-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notices-modal-title">
+    <div class="modal-card notices-modal-card">
+      <div class="modal-body">
+        <div class="modal-header-row">
+          <h3 id="notices-modal-title" class="modal-title">Third-Party Licenses &amp; Copyright Notices</h3>
+        </div>
+        <div id="notices-modal-content" class="notices-content"></div>
+        <div class="notices-modal-actions">
+          <a id="notices-source-link" class="btn btn-sm" href="https://github.com/schoeggu/dominion-kingdom-generator/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">THIRD_PARTY_NOTICES.md ↗</a>
+          <button type="button" id="notices-close-btn" class="btn btn-sm">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Card Zoom Modal -->
   <div id="card-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">

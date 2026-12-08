@@ -101,7 +101,10 @@ window.DOMINION_I18N = {
     expansionLabel: "Expansion",
     typesLabel: "Types",
     close: "Close",
-    footerCredit: "Unofficial, non-commercial fan tool. Dominion, card art, icons & texts are © Rio Grande Games / ASS Altenburger. See THIRD_PARTY_NOTICES.md.",
+    footerCredit: "Unofficial, non-commercial fan tool. Dominion, card art, icons & texts are © Rio Grande Games / ASS Altenburger.",
+    footerNotices: "Third-Party Notices",
+    footerGithub: "GitHub",
+    noticesModalTitle: "Third-Party Licenses & Copyright Notices",
     kinds: {
       event: "Event",
       landmark: "Landmark",
@@ -251,7 +254,10 @@ window.DOMINION_I18N = {
     expansionLabel: "Erweiterung",
     typesLabel: "Typen",
     close: "Schließen",
-    footerCredit: "Inoffizielles, nicht-kommerzielles Fan-Tool. Dominion, Kartenbilder, Symbole & Texte sind © Rio Grande Games / ASS Altenburger. Siehe THIRD_PARTY_NOTICES.md.",
+    footerCredit: "Inoffizielles, nicht-kommerzielles Fan-Tool. Dominion, Kartenbilder, Symbole & Texte sind © Rio Grande Games / ASS Altenburger.",
+    footerNotices: "Drittanbieter-Hinweise",
+    footerGithub: "GitHub",
+    noticesModalTitle: "Drittanbieter-Lizenzen & Urheberrechtshinweise",
     kinds: {
       event: "Ereignis",
       landmark: "Wahrzeichen",
