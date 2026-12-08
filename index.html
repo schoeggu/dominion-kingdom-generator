@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dominion Kingdom Generator</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-crest" aria-hidden="true">♛</div>
+        <div>
+          <h1 id="app-title">Dominion Kingdom Generator</h1>
+          <p id="app-subtitle">Select your expansions and generate a balanced 10-card Kingdom</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="de">DE</button>
+        </div>
+        <button type="button" id="header-generate-btn" class="btn btn-primary">
+          🎲 <span id="header-generate-label">Generate Kingdom</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Expansions & Options Panel -->
+    <section class="panel" aria-labelledby="expansions-heading">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="expansions-heading">Expansions & Editions</h2>
+          <div class="panel-subtitle" id="pool-summary"></div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-sm" id="btn-select-all">Select All</button>
+          <button type="button" class="btn btn-sm" id="btn-base-only">Base Only</button>
+          <button type="button" class="btn btn-sm" id="btn-select-none">Clear</button>
+        </div>
+      </div>
+
+      <div id="expansions-grid" class="expansions-grid"></div>
+
+      <!-- Promo Cards Picker (shown when Promo Cards is enabled & expanded) -->
+      <div id="promo-panel" class="promo-panel hidden">
+        <div class="promo-header">
+          <h3 id="promo-heading">Included Promo Cards</h3>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-sm" id="btn-promo-all">All Promos</button>
+            <button type="button" class="btn btn-sm" id="btn-promo-none">None</button>
+          </div>
+        </div>
+        <div id="promo-grid" class="promo-grid"></div>
+      </div>
+
+      <div class="options-row">
+        <div class="option-field">
+          <label for="opt-landscapes" id="lbl-landscapes">Landscapes</label>
+          <select id="opt-landscapes">
+            <option value="random" id="opt-ls-random">Random (0–2)</option>
+            <option value="0" id="opt-ls-0">None (0)</option>
+            <option value="1" id="opt-ls-1">1 Landscape</option>
+            <option value="2" id="opt-ls-2">2 Landscapes</option>
+          </select>
+        </div>
+
+        <div class="option-field">
+          <label for="opt-platinum" id="lbl-platinum">Platinum & Colony</label>
+          <select id="opt-platinum">
+            <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
+            <option value="always" class="opt-rule-always">Always Include</option>
+            <option value="never" class="opt-rule-never">Never Include</option>
+          </select>
+        </div>
+
+        <div class="option-field">
+          <label for="opt-shelters" id="lbl-shelters">Shelters</label>
+          <select id="opt-shelters">
+            <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
+            <option value="always" class="opt-rule-always">Always Include</option>
+            <option value="never" class="opt-rule-never">Never Include</option>
+          </select>
+        </div>
+
+        <div class="option-field">
+          <label for="opt-sort" id="lbl-sort">Sort Kingdom By</label>
+          <select id="opt-sort">
+            <option value="cost" id="opt-sort-cost">Cost</option>
+            <option value="name" id="opt-sort-name">Name</option>
+            <option value="expansion" id="opt-sort-exp">Expansion</option>
+          </select>
+        </div>
+
+        <div class="generate-bar">
+          <button type="button" id="main-generate-btn" class="btn btn-primary" style="width: 100%;">
+            🎲 <span id="main-generate-label">Generate Kingdom</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- Empty State -->
+    <section id="empty-state" class="panel empty-state">
+      <div class="empty-icon">🏰</div>
+      <h2 id="empty-title">Ready to Play?</h2>
+      <p id="empty-desc">Choose your expansions above and click "Generate Kingdom" to create a 10-card Dominion setup.</p>
+    </section>
+
+    <!-- Generated Kingdom Results -->
+    <section id="kingdom-section" class="panel hidden" aria-labelledby="kingdom-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="kingdom-heading">Kingdom Cards</h2>
+      </div>
+      <div id="kingdom-grid" class="kingdom-grid"></div>
+    </section>
+
+    <!-- Landscapes & Special Setup -->
+    <section id="landscapes-section" class="panel hidden" aria-labelledby="landscapes-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="landscapes-heading">Landscapes & Special Setup</h2>
+      </div>
+      <div id="landscapes-grid" class="landscapes-grid"></div>
+    </section>
+
+    <!-- Additional Components -->
+    <section id="components-section" class="panel hidden" aria-labelledby="components-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="components-heading">Additional Components Needed</h2>
+      </div>
+      <div id="components-container"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p id="footer-credit"></p>
+  </footer>
+
+  <!-- Card Zoom Modal -->
+  <div id="card-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-card-box" class="modal-card">
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="" />
+      </div>
+      <div class="modal-body">
+        <div class="modal-header-row">
+          <h3 id="modal-title" class="modal-title"></h3>
+          <div id="modal-cost" class="card-cost"></div>
+        </div>
+        <div id="modal-meta" class="modal-detail"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+          <button type="button" id="modal-close-btn" class="btn btn-sm">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data/dominion-data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

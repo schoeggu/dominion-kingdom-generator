@@ -1,0 +1,849 @@
+(function () {
+  const state = {
+    settings: window.DOMINION_STORAGE.loadSettings(),
+    kingdom: null,
+    lockedShortIds: new Set(),
+    promoPanelOpen: false
+  };
+
+  const SET_ICON_BASE = "https://raw.githubusercontent.com/blakevanlan/KingdomCreator/master/docs/img/Templates-set";
+  const SET_ICON_MAP = {
+    base: "baseset",
+    intrigue: "intrigue",
+    seaside: "seaside",
+    alchemy: "alchemy",
+    prosperity: "prosperity",
+    guildscornucopia: "guildscornucopia",
+    hinterlands: "hinterlands",
+    darkages: "darkages",
+    adventures: "adventures",
+    empires: "empires",
+    nocturne: "nocturne",
+    renaissance: "renaissance",
+    menagerie: "menagerie",
+    allies: "allies",
+    plunder: "plunder",
+    risingsun: "risingsun",
+    promos: "promos"
+  };
+
+  const groupMap = new Map(window.DOMINION_DATA.groups.map((g) => [g.id, g]));
+
+  // DOM references
+  const els = {
+    appTitle: document.getElementById("app-title"),
+    appSubtitle: document.getElementById("app-subtitle"),
+    headerGenBtn: document.getElementById("header-generate-btn"),
+    headerGenLabel: document.getElementById("header-generate-label"),
+    mainGenBtn: document.getElementById("main-generate-btn"),
+    mainGenLabel: document.getElementById("main-generate-label"),
+    expHeading: document.getElementById("expansions-heading"),
+    poolSummary: document.getElementById("pool-summary"),
+    expGrid: document.getElementById("expansions-grid"),
+    promoPanel: document.getElementById("promo-panel"),
+    promoHeading: document.getElementById("promo-heading"),
+    promoGrid: document.getElementById("promo-grid"),
+    btnPromoAll: document.getElementById("btn-promo-all"),
+    btnPromoNone: document.getElementById("btn-promo-none"),
+    btnSelectAll: document.getElementById("btn-select-all"),
+    btnBaseOnly: document.getElementById("btn-base-only"),
+    btnSelectNone: document.getElementById("btn-select-none"),
+    optLandscapes: document.getElementById("opt-landscapes"),
+    optPlatinum: document.getElementById("opt-platinum"),
+    optShelters: document.getElementById("opt-shelters"),
+    optSort: document.getElementById("opt-sort"),
+    lblLandscapes: document.getElementById("lbl-landscapes"),
+    lblPlatinum: document.getElementById("lbl-platinum"),
+    lblShelters: document.getElementById("lbl-shelters"),
+    lblSort: document.getElementById("lbl-sort"),
+    errorBanner: document.getElementById("error-banner"),
+    emptyState: document.getElementById("empty-state"),
+    emptyTitle: document.getElementById("empty-title"),
+    emptyDesc: document.getElementById("empty-desc"),
+    kingdomSection: document.getElementById("kingdom-section"),
+    kingdomHeading: document.getElementById("kingdom-heading"),
+    kingdomGrid: document.getElementById("kingdom-grid"),
+    landscapesSection: document.getElementById("landscapes-section"),
+    landscapesHeading: document.getElementById("landscapes-heading"),
+    landscapesGrid: document.getElementById("landscapes-grid"),
+    componentsSection: document.getElementById("components-section"),
+    componentsHeading: document.getElementById("components-heading"),
+    componentsContainer: document.getElementById("components-container"),
+    footerCredit: document.getElementById("footer-credit"),
+    modal: document.getElementById("card-modal"),
+    modalBox: document.getElementById("modal-card-box"),
+    modalImg: document.getElementById("modal-img"),
+    modalTitle: document.getElementById("modal-title"),
+    modalCost: document.getElementById("modal-cost"),
+    modalMeta: document.getElementById("modal-meta"),
+    modalCloseBtn: document.getElementById("modal-close-btn")
+  };
+
+  function lang() {
+    return state.settings.lang;
+  }
+
+  function tr(key, params) {
+    return window.t(lang(), key, params);
+  }
+
+  function groupName(groupId) {
+    const g = groupMap.get(groupId);
+    return g ? g[lang()] || g.en : groupId;
+  }
+
+  function formatCostHTML(cost) {
+    if (!cost) return "";
+    const parts = [];
+    if (cost.coins > 0 || (cost.potion === 0 && cost.debt === 0)) {
+      parts.push(`<span class="cost-coin" title="Coins">${cost.coins}</span>`);
+    }
+    if (cost.potion > 0) {
+      parts.push(`<span class="cost-potion" title="Potion">🧪</span>`);
+    }
+    if (cost.debt > 0) {
+      parts.push(`<span class="cost-debt" title="Debt">${cost.debt}D</span>`);
+    }
+    return parts.join("");
+  }
+
+  function primaryCardType(types) {
+    if (!types || !types.length) return "Action";
+    const priority = ["Night", "Duration", "Reaction", "Reserve", "Treasure", "Victory", "Action"];
+    for (const p of priority) {
+      if (types.includes(p)) return p;
+    }
+    return types[0];
+  }
+
+  function translateTypes(types) {
+    return (types || []).map((tp) => tr(`types.${tp}`)).join(" – ");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updateStaticTranslations() {
+    document.documentElement.lang = lang();
+    document.title = tr("appTitle");
+    els.appTitle.textContent = tr("appTitle");
+    els.appSubtitle.textContent = tr("appSubtitle");
+    els.headerGenLabel.textContent = tr("generateBtn");
+    els.mainGenLabel.textContent = tr("generateBtn");
+    els.expHeading.textContent = tr("expansionsHeading");
+    els.btnSelectAll.textContent = tr("selectAll");
+    els.btnBaseOnly.textContent = tr("presetBaseOnly");
+    els.btnSelectNone.textContent = tr("selectNone");
+    els.promoHeading.textContent = tr("promoHeading");
+    els.btnPromoAll.textContent = tr("promoAll");
+    els.btnPromoNone.textContent = tr("promoNone");
+
+    els.lblLandscapes.textContent = tr("landscapesLabel");
+    document.getElementById("opt-ls-random").textContent = tr("landscapesRandom");
+    document.getElementById("opt-ls-0").textContent = tr("landscapes0");
+    document.getElementById("opt-ls-1").textContent = tr("landscapes1");
+    document.getElementById("opt-ls-2").textContent = tr("landscapes2");
+
+    els.lblPlatinum.textContent = tr("platinumLabel");
+    els.lblShelters.textContent = tr("sheltersLabel");
+    document.querySelectorAll(".opt-rule-official").forEach((o) => (o.textContent = tr("ruleOfficial")));
+    document.querySelectorAll(".opt-rule-always").forEach((o) => (o.textContent = tr("ruleAlways")));
+    document.querySelectorAll(".opt-rule-never").forEach((o) => (o.textContent = tr("ruleNever")));
+
+    els.lblSort.textContent = tr("sortByLabel");
+    document.getElementById("opt-sort-cost").textContent = tr("sortCost");
+    document.getElementById("opt-sort-name").textContent = tr("sortName");
+    document.getElementById("opt-sort-exp").textContent = tr("sortExpansion");
+
+    els.emptyTitle.textContent = tr("emptyStateTitle");
+    els.emptyDesc.textContent = tr("emptyStateDesc");
+    els.kingdomHeading.textContent = tr("kingdomHeading");
+    els.landscapesHeading.textContent = tr("landscapesSectionHeading");
+    els.componentsHeading.textContent = tr("componentsHeading");
+    els.footerCredit.textContent = tr("footerCredit");
+    els.modalCloseBtn.textContent = tr("close");
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === lang());
+    });
+  }
+
+  function getAllPromoItems() {
+    const promos = window.DOMINION_DATA.sets.promos;
+    if (!promos) return [];
+    return [
+      ...(promos.cards || []).map((c) => ({ ...c, isLandscape: false })),
+      ...(promos.landscapes || []).map((l) => ({ ...l, isLandscape: true }))
+    ];
+  }
+
+  function renderPoolSummary() {
+    const enabledCount = Object.values(state.settings.selection).filter((s) => s.enabled).length;
+    const pool = window.DOMINION_GENERATOR.buildPool(
+      state.settings.selection,
+      state.settings.enabledPromos
+    );
+    els.poolSummary.textContent = tr("selectedCount", {
+      count: enabledCount,
+      cards: pool.cards.length
+    });
+  }
+
+  function renderPromoPanel() {
+    const promoEnabled = Boolean(state.settings.selection.promos?.enabled);
+    if (!promoEnabled || !state.promoPanelOpen) {
+      els.promoPanel.classList.add("hidden");
+      return;
+    }
+
+    els.promoPanel.classList.remove("hidden");
+    els.promoGrid.innerHTML = "";
+    const enabledSet = new Set(state.settings.enabledPromos || []);
+    const allItems = getAllPromoItems();
+
+    for (const item of allItems) {
+      const checked = enabledSet.has(item.shortId);
+      const label = document.createElement("label");
+      label.className = `promo-item${checked ? " checked" : ""}`;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = checked;
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          enabledSet.add(item.shortId);
+        } else {
+          enabledSet.delete(item.shortId);
+        }
+        state.settings.enabledPromos = Array.from(enabledSet);
+        window.DOMINION_STORAGE.saveSettings(state.settings);
+        renderExpansions();
+      });
+
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = item.name[lang()] || item.name.en;
+
+      label.append(cb, nameSpan);
+      if (item.isLandscape && item.kind) {
+        const tag = document.createElement("span");
+        tag.className = "promo-kind-tag";
+        tag.textContent = tr(`kinds.${item.kind}`);
+        label.appendChild(tag);
+      }
+
+      els.promoGrid.appendChild(label);
+    }
+  }
+
+  function renderExpansions() {
+    els.expGrid.innerHTML = "";
+    const allPromos = getAllPromoItems();
+    const enabledPromoCount = (state.settings.enabledPromos || []).length;
+
+    for (const group of window.DOMINION_DATA.groups) {
+      const sel = state.settings.selection[group.id] || {
+        enabled: false,
+        edition: group.editions["2E"] ? "2E" : "1E"
+      };
+      const has2E = Boolean(group.editions["2E"]);
+
+      const card = document.createElement("div");
+      card.className = `exp-card${sel.enabled ? " enabled" : ""}`;
+
+      const top = document.createElement("label");
+      top.className = "exp-top";
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = sel.enabled;
+      cb.addEventListener("change", () => {
+        state.settings.selection[group.id] = { ...sel, enabled: cb.checked };
+        if (group.id === "promos" && cb.checked) {
+          state.promoPanelOpen = true;
+        }
+        window.DOMINION_STORAGE.saveSettings(state.settings);
+        renderExpansions();
+      });
+
+      const iconSlug = SET_ICON_MAP[group.id] || group.id;
+      const iconImg = document.createElement("img");
+      iconImg.className = "exp-icon";
+      iconImg.alt = "";
+      iconImg.setAttribute("aria-hidden", "true");
+      iconImg.src = `${SET_ICON_BASE}/${iconSlug}-small.png`;
+      iconImg.onerror = () => {
+        iconImg.style.display = "none";
+      };
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "exp-name";
+      nameSpan.textContent = group[lang()] || group.en;
+
+      const yearSpan = document.createElement("span");
+      yearSpan.className = "exp-year";
+      yearSpan.textContent = group.year;
+
+      top.append(cb, iconImg, nameSpan, yearSpan);
+      card.appendChild(top);
+
+      if (has2E) {
+        const pills = document.createElement("div");
+        pills.className = "edition-pills";
+        const choices = [
+          { val: "1E", label: tr("edition1E") },
+          { val: "2E", label: tr("edition2E") },
+          { val: "both", label: tr("editionBoth") }
+        ];
+        for (const ch of choices) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `edition-pill${sel.edition === ch.val ? " active" : ""}`;
+          btn.textContent = ch.label;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.settings.selection[group.id] = { enabled: true, edition: ch.val };
+            window.DOMINION_STORAGE.saveSettings(state.settings);
+            renderExpansions();
+          });
+          pills.appendChild(btn);
+        }
+        card.appendChild(pills);
+      } else if (group.id === "promos") {
+        const pills = document.createElement("div");
+        pills.className = "edition-pills";
+        const cfgBtn = document.createElement("button");
+        cfgBtn.type = "button";
+        cfgBtn.className = `edition-pill${sel.enabled && state.promoPanelOpen ? " active" : ""}`;
+        cfgBtn.textContent = tr("promoConfigure", {
+          selected: enabledPromoCount,
+          total: allPromos.length
+        });
+        cfgBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!sel.enabled) {
+            state.settings.selection.promos = { enabled: true, edition: "1E" };
+            state.promoPanelOpen = true;
+            window.DOMINION_STORAGE.saveSettings(state.settings);
+          } else {
+            state.promoPanelOpen = !state.promoPanelOpen;
+          }
+          renderExpansions();
+        });
+        pills.appendChild(cfgBtn);
+        card.appendChild(pills);
+      }
+
+      els.expGrid.appendChild(card);
+    }
+    renderPromoPanel();
+    renderPoolSummary();
+  }
+
+  function getFallbackImgUrls(item) {
+    const urls = [item.img];
+    const sid = item.setId || "";
+    const shortId = item.shortId || "";
+    const prefix = item.kind ? `${item.kind}_` : "";
+    const baseImgRoot = item.img.slice(0, item.img.indexOf("/docs/img/cards/") + "/docs/img/cards/".length);
+
+    if (sid.endsWith("2")) {
+      const baseSet = sid.slice(0, -1);
+      urls.push(`${baseImgRoot}${baseSet}/${baseSet}_${prefix}${shortId}.jpg`);
+    }
+    if (item.groupId === "guildscornucopia") {
+      urls.push(`${baseImgRoot}cornucopia/cornucopia_${prefix}${shortId}.jpg`);
+      urls.push(`${baseImgRoot}guilds/guilds_${prefix}${shortId}.jpg`);
+    }
+    return urls;
+  }
+
+  function attachImageWithFallback(img, item) {
+    const candidates = getFallbackImgUrls(item);
+    let attempt = 0;
+    img.style.display = "block";
+    img.onerror = () => {
+      attempt += 1;
+      if (attempt < candidates.length) {
+        img.src = candidates[attempt];
+      } else {
+        img.style.display = "none";
+      }
+    };
+    img.src = candidates[0];
+  }
+
+  function createCardElement(card, index, { isSpecial = false, specialBadge = null } = {}) {
+    const isLocked = !isSpecial && state.lockedShortIds.has(card.shortId);
+    const tile = document.createElement("article");
+    tile.className = `card-tile${isLocked ? " locked" : ""}`;
+
+    const pType = primaryCardType(card.types);
+    const cardTitle = card.name[lang()] || card.name.en;
+    const setLabel = groupName(card.groupId);
+
+    const artWrap = document.createElement("div");
+    artWrap.className = "card-art-wrap";
+    artWrap.title = tr("zoomCard");
+    artWrap.addEventListener("click", () => openModal(card, false, specialBadge));
+
+    // Styled fallback behind image
+    const fallback = document.createElement("div");
+    fallback.className = `card-fallback type-${pType}`;
+    fallback.innerHTML = `
+      <div class="fallback-title">${escapeHtml(cardTitle)}</div>
+      <div class="fallback-emblem">♛</div>
+      <div class="fallback-types">${escapeHtml(translateTypes(card.types))}</div>
+    `;
+    artWrap.appendChild(fallback);
+
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.alt = cardTitle;
+    img.style.position = "relative";
+    img.style.zIndex = "1";
+    attachImageWithFallback(img, card);
+    artWrap.appendChild(img);
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+
+    if (specialBadge) {
+      const badgeEl = document.createElement("div");
+      badgeEl.innerHTML = `<span class="kind-badge">${escapeHtml(specialBadge)}</span>`;
+      meta.appendChild(badgeEl);
+    }
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "card-title-row";
+    titleRow.innerHTML = `
+      <div class="card-name">${escapeHtml(cardTitle)}</div>
+      <div class="card-cost">${formatCostHTML(card.cost)}</div>
+    `;
+    meta.appendChild(titleRow);
+
+    const subRow = document.createElement("div");
+    subRow.className = "card-sub-row";
+    subRow.innerHTML = `<span class="card-set-badge" title="${escapeHtml(setLabel)}">${escapeHtml(setLabel)}</span>`;
+
+    if (!isSpecial) {
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+
+      const lockBtn = document.createElement("button");
+      lockBtn.type = "button";
+      lockBtn.className = `icon-btn${isLocked ? " active" : ""}`;
+      lockBtn.title = isLocked ? tr("unlockCard") : tr("lockCard");
+      lockBtn.textContent = isLocked ? "🔒" : "🔓";
+      lockBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.lockedShortIds.has(card.shortId)) {
+          state.lockedShortIds.delete(card.shortId);
+        } else {
+          state.lockedShortIds.add(card.shortId);
+        }
+        renderKingdom();
+      });
+
+      const rerollBtn = document.createElement("button");
+      rerollBtn.type = "button";
+      rerollBtn.className = "icon-btn";
+      rerollBtn.title = tr("rerollCard");
+      rerollBtn.textContent = "🎲";
+      rerollBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const realIdx = state.kingdom.cards.findIndex((c) => c.shortId === card.shortId);
+        if (realIdx !== -1) {
+          state.lockedShortIds.delete(card.shortId);
+          state.kingdom = window.DOMINION_GENERATOR.rerollCard(
+            state.kingdom,
+            realIdx,
+            state.settings.selection,
+            state.settings.enabledPromos
+          );
+          renderKingdom();
+        }
+      });
+
+      actions.append(lockBtn, rerollBtn);
+      subRow.appendChild(actions);
+    }
+
+    meta.appendChild(subRow);
+    tile.append(artWrap, meta);
+    return tile;
+  }
+
+  function createLandscapeElement(ls) {
+    const tile = document.createElement("article");
+    tile.className = "landscape-tile";
+
+    const title = ls.name[lang()] || ls.name.en;
+    const kindLabel = tr(`kinds.${ls.kind}`);
+    const setLabel = groupName(ls.groupId);
+
+    const artWrap = document.createElement("div");
+    artWrap.className = "landscape-art-wrap";
+    artWrap.title = tr("zoomCard");
+    artWrap.addEventListener("click", () => openModal(ls, true, kindLabel));
+
+    const fallback = document.createElement("div");
+    fallback.className = "card-fallback";
+    fallback.innerHTML = `
+      <div class="fallback-title">${escapeHtml(title)}</div>
+      <div class="fallback-types">${escapeHtml(kindLabel)}</div>
+    `;
+    artWrap.appendChild(fallback);
+
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.alt = title;
+    img.style.position = "relative";
+    img.style.zIndex = "1";
+    attachImageWithFallback(img, ls);
+    artWrap.appendChild(img);
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+    const costHtml = ls.cost && (ls.cost.coins > 0 || ls.cost.debt > 0 || ls.cost.potion > 0)
+      ? formatCostHTML(ls.cost)
+      : "";
+
+    meta.innerHTML = `
+      <div class="card-title-row">
+        <div>
+          <span class="kind-badge">${escapeHtml(kindLabel)}</span>
+          <div class="card-name" style="margin-top:4px;">${escapeHtml(title)}</div>
+        </div>
+        <div class="card-cost">${costHtml}</div>
+      </div>
+      ${
+        ls.traitTarget
+          ? `<div class="trait-note">${escapeHtml(tr("traitTarget"))}: <strong>${escapeHtml(ls.traitTarget.name[lang()] || ls.traitTarget.name.en)}</strong></div>`
+          : ""
+      }
+      <div class="card-sub-row">
+        <span class="card-set-badge">${escapeHtml(setLabel)}</span>
+      </div>
+    `;
+
+    tile.append(artWrap, meta);
+    return tile;
+  }
+
+  function renderComponents(components) {
+    els.componentsContainer.innerHTML = "";
+
+    if (!components || components.length === 0) {
+      els.componentsContainer.innerHTML = `
+        <div class="basic-supply-note" style="margin-top:0;">${escapeHtml(tr("componentsNone"))}</div>
+      `;
+      return;
+    }
+
+    const categoryOrder = ["supply", "tokens", "mats", "piles"];
+    const grouped = new Map();
+    for (const c of components) {
+      if (!grouped.has(c.category)) grouped.set(c.category, []);
+      grouped.get(c.category).push(c);
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "components-groups";
+
+    for (const cat of categoryOrder) {
+      const items = grouped.get(cat);
+      if (!items || !items.length) continue;
+
+      const box = document.createElement("div");
+      box.className = "comp-group";
+      const h3 = document.createElement("h3");
+      h3.textContent = tr(`compCategories.${cat}`);
+      box.appendChild(h3);
+
+      const ul = document.createElement("ul");
+      ul.className = "comp-list";
+
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "comp-item";
+        const sourceNames = (item.sources || [])
+          .map((s) => s.name[lang()] || s.name.en)
+          .join(", ");
+
+        li.innerHTML = `
+          <div class="comp-icon" aria-hidden="true">${item.icon}</div>
+          <div style="flex:1; min-width:0;">
+            <div class="comp-name">${escapeHtml(item.name[lang()] || item.name.en)}</div>
+            <div class="comp-desc">${escapeHtml(item.desc[lang()] || item.desc.en)}</div>
+            ${sourceNames ? `<div class="comp-sources">${escapeHtml(tr("neededBy"))}: ${escapeHtml(sourceNames)}</div>` : ""}
+          </div>
+        `;
+
+        if (item.cardImages && item.cardImages.length > 0) {
+          const thumbs = document.createElement("div");
+          thumbs.className = "comp-card-thumbs";
+          for (const ci of item.cardImages) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `comp-thumb-btn${ci.isLandscape ? " landscape" : ""}`;
+            const ciTitle = ci.name[lang()] || ci.name.en;
+            btn.title = `${ciTitle} — ${tr("zoomCard")}`;
+
+            const img = document.createElement("img");
+            img.alt = ciTitle;
+            img.src = ci.img;
+            img.onerror = () => {
+              btn.style.display = "none";
+            };
+
+            const cap = document.createElement("span");
+            cap.className = "comp-thumb-caption";
+            cap.textContent = ciTitle;
+
+            btn.append(img, cap);
+            btn.addEventListener("click", () =>
+              openModal({ name: ci.name, img: ci.img }, Boolean(ci.isLandscape), item.name[lang()] || item.name.en)
+            );
+            thumbs.appendChild(btn);
+          }
+          li.children[1].appendChild(thumbs);
+        }
+
+        ul.appendChild(li);
+      }
+
+      box.appendChild(ul);
+      wrapper.appendChild(box);
+    }
+
+    els.componentsContainer.appendChild(wrapper);
+
+    const basicNote = document.createElement("div");
+    basicNote.className = "basic-supply-note";
+    basicNote.innerHTML = `<strong>${escapeHtml(tr("basicSupplyTitle"))}:</strong> ${escapeHtml(tr("basicSupplyDesc"))}`;
+    els.componentsContainer.appendChild(basicNote);
+  }
+
+  function renderKingdom() {
+    if (!state.kingdom) {
+      els.emptyState.classList.remove("hidden");
+      els.kingdomSection.classList.add("hidden");
+      els.landscapesSection.classList.add("hidden");
+      els.componentsSection.classList.add("hidden");
+      return;
+    }
+
+    els.emptyState.classList.add("hidden");
+    els.kingdomSection.classList.remove("hidden");
+    els.componentsSection.classList.remove("hidden");
+
+    // 10 Kingdom Cards
+    const sorted = window.DOMINION_GENERATOR.sortCards(
+      state.kingdom.cards,
+      state.settings.options.sortBy,
+      lang()
+    );
+    els.kingdomGrid.innerHTML = "";
+    sorted.forEach((card, idx) => {
+      els.kingdomGrid.appendChild(createCardElement(card, idx));
+    });
+
+    // Landscapes & Special Setup Cards (Bane, Ferryman, Druid Boons)
+    const hasSpecials =
+      (state.kingdom.landscapes && state.kingdom.landscapes.length > 0) ||
+      state.kingdom.bane ||
+      state.kingdom.ferrymanCard ||
+      (state.kingdom.druidBoons && state.kingdom.druidBoons.length > 0);
+
+    if (hasSpecials) {
+      els.landscapesSection.classList.remove("hidden");
+      els.landscapesGrid.innerHTML = "";
+
+      for (const ls of state.kingdom.landscapes || []) {
+        els.landscapesGrid.appendChild(createLandscapeElement(ls));
+      }
+      if (state.kingdom.bane) {
+        els.landscapesGrid.appendChild(
+          createCardElement(state.kingdom.bane, -1, {
+            isSpecial: true,
+            specialBadge: tr("baneLabel")
+          })
+        );
+      }
+      if (state.kingdom.ferrymanCard) {
+        els.landscapesGrid.appendChild(
+          createCardElement(state.kingdom.ferrymanCard, -1, {
+            isSpecial: true,
+            specialBadge: tr("ferrymanLabel")
+          })
+        );
+      }
+      for (const boon of state.kingdom.druidBoons || []) {
+        els.landscapesGrid.appendChild(
+          createLandscapeElement({
+            ...boon,
+            kind: "boon",
+            groupId: "nocturne",
+            cost: { coins: 0, potion: 0, debt: 0 }
+          })
+        );
+      }
+    } else {
+      els.landscapesSection.classList.add("hidden");
+    }
+
+    renderComponents(state.kingdom.components);
+  }
+
+  function openModal(item, isLandscape, badge) {
+    els.modalBox.classList.toggle("landscape-modal", Boolean(isLandscape));
+    els.modalImg.alt = item.name[lang()] || item.name.en;
+    attachImageWithFallback(els.modalImg, item);
+
+    const title = item.name[lang()] || item.name.en;
+    const otherLang = lang() === "en" ? "de" : "en";
+    const otherName = item.name[otherLang];
+    els.modalTitle.textContent = otherName && otherName !== title ? `${title} (${otherName})` : title;
+    els.modalCost.innerHTML = item.cost ? formatCostHTML(item.cost) : "";
+
+    const metaParts = [];
+    if (badge) metaParts.push(badge);
+    if (item.groupId) metaParts.push(`${tr("expansionLabel")}: ${groupName(item.groupId)}`);
+    if (item.types && item.types.length) metaParts.push(`${tr("typesLabel")}: ${translateTypes(item.types)}`);
+    els.modalMeta.textContent = metaParts.join("  •  ");
+
+    els.modal.classList.add("open");
+  }
+
+  function closeModal() {
+    els.modal.classList.remove("open");
+  }
+
+  function handleGenerate() {
+    els.errorBanner.classList.add("hidden");
+    const lockedCards = state.kingdom
+      ? state.kingdom.cards.filter((c) => state.lockedShortIds.has(c.shortId))
+      : [];
+
+    const result = window.DOMINION_GENERATOR.generate(
+      state.settings.selection,
+      state.settings.options,
+      lockedCards,
+      state.settings.enabledPromos
+    );
+
+    if (result.error) {
+      els.errorBanner.textContent = tr(result.error);
+      els.errorBanner.classList.remove("hidden");
+      return;
+    }
+
+    state.kingdom = result;
+    renderKingdom();
+  }
+
+  function syncOptionControls() {
+    els.optLandscapes.value = state.settings.options.landscapes;
+    els.optPlatinum.value = state.settings.options.platinum;
+    els.optShelters.value = state.settings.options.shelters;
+    els.optSort.value = state.settings.options.sortBy;
+  }
+
+  function bindEvents() {
+    // Language switcher
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.settings.lang = btn.dataset.lang;
+        window.DOMINION_STORAGE.saveSettings(state.settings);
+        updateStaticTranslations();
+        renderExpansions();
+        renderKingdom();
+      });
+    });
+
+    // Generate buttons
+    els.headerGenBtn.addEventListener("click", handleGenerate);
+    els.mainGenBtn.addEventListener("click", handleGenerate);
+
+    // Quick selection presets
+    els.btnSelectAll.addEventListener("click", () => {
+      for (const g of window.DOMINION_DATA.groups) {
+        const cur = state.settings.selection[g.id] || { edition: g.editions["2E"] ? "2E" : "1E" };
+        state.settings.selection[g.id] = { ...cur, enabled: true };
+      }
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderExpansions();
+    });
+
+    els.btnBaseOnly.addEventListener("click", () => {
+      for (const g of window.DOMINION_DATA.groups) {
+        const cur = state.settings.selection[g.id] || { edition: g.editions["2E"] ? "2E" : "1E" };
+        state.settings.selection[g.id] = { ...cur, enabled: g.id === "base" };
+      }
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderExpansions();
+    });
+
+    els.btnSelectNone.addEventListener("click", () => {
+      for (const g of window.DOMINION_DATA.groups) {
+        const cur = state.settings.selection[g.id] || { edition: g.editions["2E"] ? "2E" : "1E" };
+        state.settings.selection[g.id] = { ...cur, enabled: false };
+      }
+      state.promoPanelOpen = false;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderExpansions();
+    });
+
+    els.btnPromoAll.addEventListener("click", () => {
+      state.settings.enabledPromos = getAllPromoItems().map((p) => p.shortId);
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderExpansions();
+    });
+
+    els.btnPromoNone.addEventListener("click", () => {
+      state.settings.enabledPromos = [];
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderExpansions();
+    });
+
+    // Options
+    els.optLandscapes.addEventListener("change", () => {
+      state.settings.options.landscapes = els.optLandscapes.value;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+    });
+    els.optPlatinum.addEventListener("change", () => {
+      state.settings.options.platinum = els.optPlatinum.value;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+    });
+    els.optShelters.addEventListener("change", () => {
+      state.settings.options.shelters = els.optShelters.value;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+    });
+    els.optSort.addEventListener("change", () => {
+      state.settings.options.sortBy = els.optSort.value;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderKingdom();
+    });
+
+    // Modal close
+    els.modalCloseBtn.addEventListener("click", closeModal);
+    els.modal.addEventListener("click", (e) => {
+      if (e.target === els.modal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+  }
+
+  // Init
+  syncOptionControls();
+  updateStaticTranslations();
+  renderExpansions();
+  bindEvents();
+  handleGenerate();
+})();

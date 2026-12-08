@@ -1,0 +1,232 @@
+window.DOMINION_I18N = {
+  en: {
+    appTitle: "Dominion Kingdom Generator",
+    appSubtitle: "Select your expansions and generate a balanced 10-card Kingdom",
+    generateBtn: "Generate Kingdom",
+    expansionsHeading: "Expansions & Editions",
+    selectAll: "Select All",
+    selectNone: "Clear",
+    presetBaseOnly: "Base Only",
+    selectedCount: "{count} expansions selected ({cards} cards in pool)",
+    optionsHeading: "Generator Options",
+    landscapesLabel: "Landscapes (Events, Ways, Traits, etc.)",
+    landscapesRandom: "Random (0–2)",
+    landscapes0: "None (0)",
+    landscapes1: "1 Landscape",
+    landscapes2: "2 Landscapes",
+    platinumLabel: "Platinum & Colony",
+    sheltersLabel: "Shelters",
+    ruleOfficial: "Official Rule (Proportional)",
+    ruleAlways: "Always Include",
+    ruleNever: "Never Include",
+    sortByLabel: "Sort Kingdom By",
+    sortCost: "Cost",
+    sortName: "Name",
+    sortExpansion: "Expansion",
+    kingdomHeading: "Kingdom Cards",
+    landscapesSectionHeading: "Landscapes & Special Setup",
+    componentsHeading: "Additional Components Needed",
+    componentsNone: "Only the standard Basic Supply (Copper, Silver, Gold, Estate, Duchy, Province, Curse) is needed.",
+    basicSupplyTitle: "Standard Basic Supply",
+    basicSupplyDesc: "Copper, Silver, Gold, Estate, Duchy, Province, Curse, and Trash mat.",
+    neededBy: "Required by",
+    emptyStateTitle: "Ready to Play?",
+    emptyStateDesc: "Choose your expansions above and click \"Generate Kingdom\" to create a 10-card Dominion setup.",
+    errorNotEnoughCards: "Not enough cards in the selected expansions to build a 10-card kingdom (need at least 10).",
+    lockCard: "Lock card",
+    unlockCard: "Unlock card",
+    rerollCard: "Replace this card",
+    zoomCard: "Inspect card",
+    edition1E: "1st Ed.",
+    edition2E: "2nd Ed.",
+    editionBoth: "1st + 2nd",
+    editionSingle: "1st Ed.",
+    promoConfigure: "Configure ({selected}/{total})",
+    promoHeading: "Included Promo Cards",
+    promoAll: "All Promos",
+    promoNone: "None",
+    baneLabel: "Bane Card (Young Witch)",
+    ferrymanLabel: "Ferryman Pile",
+    druidBoonsLabel: "Druid Boons (3)",
+    traitTarget: "Applies to",
+    costLabel: "Cost",
+    expansionLabel: "Expansion",
+    typesLabel: "Types",
+    close: "Close",
+    footerCredit: "Dominion is © Rio Grande Games. Card metadata & images via MIT-licensed KingdomCreator dataset.",
+    kinds: {
+      event: "Event",
+      landmark: "Landmark",
+      project: "Project",
+      way: "Way",
+      ally: "Ally",
+      trait: "Trait",
+      prophecy: "Prophecy",
+      boon: "Boon",
+      bane: "Bane"
+    },
+    types: {
+      Action: "Action",
+      Treasure: "Treasure",
+      Victory: "Victory",
+      Attack: "Attack",
+      Reaction: "Reaction",
+      Duration: "Duration",
+      Reserve: "Reserve",
+      Traveller: "Traveller",
+      Gathering: "Gathering",
+      Castle: "Castle",
+      Night: "Night",
+      Fate: "Fate",
+      Doom: "Doom",
+      Heirloom: "Heirloom",
+      Spirit: "Spirit",
+      Zombie: "Zombie",
+      Command: "Command",
+      Liaison: "Liaison",
+      Augur: "Augur",
+      Clash: "Clash",
+      Fort: "Fort",
+      Odyssey: "Odyssey",
+      Townsfolk: "Townsfolk",
+      Wizard: "Wizard",
+      Omen: "Omen",
+      Shadow: "Shadow",
+      Loot: "Loot"
+    },
+    compCategories: {
+      supply: "Extra Supply & Setup Cards",
+      tokens: "Coins & Tokens",
+      mats: "Player Mats",
+      piles: "Non-Supply Piles & Decks"
+    }
+  },
+  de: {
+    appTitle: "Dominion Königreich-Generator",
+    appSubtitle: "Wähle deine Erweiterungen und erstelle ein 10-Karten-Königreich",
+    generateBtn: "Königreich generieren",
+    expansionsHeading: "Erweiterungen & Editionen",
+    selectAll: "Alle auswählen",
+    selectNone: "Keine",
+    presetBaseOnly: "Nur Basisspiel",
+    selectedCount: "{count} Erweiterungen gewählt ({cards} Karten im Pool)",
+    optionsHeading: "Generator-Optionen",
+    landscapesLabel: "Querformat-Karten (Ereignisse, Wege, Merkmale …)",
+    landscapesRandom: "Zufällig (0–2)",
+    landscapes0: "Keine (0)",
+    landscapes1: "1 Querformat-Karte",
+    landscapes2: "2 Querformat-Karten",
+    platinumLabel: "Platin & Kolonie",
+    sheltersLabel: "Unterschlüpfe",
+    ruleOfficial: "Offizielle Regel (anteilig)",
+    ruleAlways: "Immer verwenden",
+    ruleNever: "Nie verwenden",
+    sortByLabel: "Sortierung",
+    sortCost: "Kosten",
+    sortName: "Name",
+    sortExpansion: "Erweiterung",
+    kingdomHeading: "Königreichkarten",
+    landscapesSectionHeading: "Querformat- & Sonderkarten",
+    componentsHeading: "Zusätzlich benötigtes Spielmaterial",
+    componentsNone: "Es wird nur der Standard-Basisvorrat (Kupfer, Silber, Gold, Anwesen, Herzogtum, Provinz, Fluch) benötigt.",
+    basicSupplyTitle: "Standard-Basisvorrat",
+    basicSupplyDesc: "Kupfer, Silber, Gold, Anwesen, Herzogtum, Provinz, Fluch und Müll-Tableau.",
+    neededBy: "Benötigt für",
+    emptyStateTitle: "Bereit für eine Partie?",
+    emptyStateDesc: "Wähle oben deine Erweiterungen aus und klicke auf „Königreich generieren“.",
+    errorNotEnoughCards: "Nicht genügend Karten in den gewählten Erweiterungen für ein 10-Karten-Königreich (mindestens 10 erforderlich).",
+    lockCard: "Karte sperren",
+    unlockCard: "Sperre aufheben",
+    rerollCard: "Karte neu auslosen",
+    zoomCard: "Karte vergrößern",
+    edition1E: "1. Ed.",
+    edition2E: "2. Ed.",
+    editionBoth: "1. + 2. Ed.",
+    editionSingle: "1. Ed.",
+    promoConfigure: "Auswählen ({selected}/{total})",
+    promoHeading: "Enthaltene Promo-Karten",
+    promoAll: "Alle Promos",
+    promoNone: "Keine",
+    baneLabel: "Bannkarte (Junge Hexe)",
+    ferrymanLabel: "Fährmann-Stapel",
+    druidBoonsLabel: "Druidin-Gaben (3)",
+    traitTarget: "Gilt für",
+    costLabel: "Kosten",
+    expansionLabel: "Erweiterung",
+    typesLabel: "Typen",
+    close: "Schließen",
+    footerCredit: "Dominion ist © Rio Grande Games / ASS Altenburger. Kartendaten & Bilder aus dem MIT-lizenzierten KingdomCreator-Datensatz.",
+    kinds: {
+      event: "Ereignis",
+      landmark: "Wahrzeichen",
+      project: "Projekt",
+      way: "Weg",
+      ally: "Verbündeter",
+      trait: "Merkmal",
+      prophecy: "Prophezeiung",
+      boon: "Gabe",
+      bane: "Bannkarte"
+    },
+    types: {
+      Action: "Aktion",
+      Treasure: "Geld",
+      Victory: "Punkte",
+      Attack: "Angriff",
+      Reaction: "Reaktion",
+      Duration: "Dauer",
+      Reserve: "Reserve",
+      Traveller: "Reisender",
+      Gathering: "Sammler",
+      Castle: "Burg",
+      Night: "Nacht",
+      Fate: "Schicksal",
+      Doom: "Verhängnis",
+      Heirloom: "Erbstück",
+      Spirit: "Geist",
+      Zombie: "Zombie",
+      Command: "Befehl",
+      Liaison: "Verbindung",
+      Augur: "Augur",
+      Clash: "Konflikt",
+      Fort: "Festung",
+      Odyssey: "Odyssee",
+      Townsfolk: "Stadtvolk",
+      Wizard: "Zauberer",
+      Omen: "Omen",
+      Shadow: "Schatten",
+      Loot: "Kostbarkeit"
+    },
+    compCategories: {
+      supply: "Zusätzliche Vorrats- & Startkarten",
+      tokens: "Münzen & Marker",
+      mats: "Spieler-Tableaus",
+      piles: "Zusätzliche Stapel & Decks"
+    }
+  }
+};
+
+window.t = function (lang, key, params) {
+  const dict = window.DOMINION_I18N[lang] || window.DOMINION_I18N.en;
+  const parts = key.split(".");
+  let val = dict;
+  for (const p of parts) {
+    if (val && typeof val === "object" && p in val) {
+      val = val[p];
+    } else {
+      val = null;
+      break;
+    }
+  }
+  if (val == null) {
+    // fallback to English
+    val = window.DOMINION_I18N.en;
+    for (const p of parts) {
+      val = val && typeof val === "object" ? val[p] : null;
+    }
+  }
+  if (typeof val !== "string") return key;
+  if (params) {
+    return val.replace(/\{(\w+)\}/g, (_, k) => (k in params ? params[k] : `{${k}}`));
+  }
+  return val;
+};
