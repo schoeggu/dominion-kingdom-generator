@@ -311,7 +311,8 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
-                "img": f"{IMG_BASE}/{set_id}/{card_id}.jpg",
+                "img": f"assets/cards/{card_id}.webp",
+                "art": f"assets/art/{card_id}.webp",
             })
         total_cards += len(cards)
 
@@ -341,7 +342,8 @@ def main():
                     "kind": kind,
                     "name": {"en": name, "de": de_name},
                     "cost": extract_cost(raw),
-                    "img": f"{IMG_BASE}/{set_id}/{card_id}.jpg",
+                    "img": f"assets/cards/{card_id}.webp",
+                    "art": f"assets/art/{card_id}.webp",
                 })
         total_landscapes += len(landscapes)
 
@@ -357,7 +359,8 @@ def main():
                 "id": card_id,
                 "shortId": short_id,
                 "name": {"en": name, "de": de_name},
-                "img": f"{IMG_BASE}/{set_id}/{card_id}.jpg",
+                "img": f"assets/cards/{card_id}.webp",
+                "art": f"assets/art/{card_id}.webp",
             })
 
         sets_out[set_id] = {
@@ -387,14 +390,10 @@ def main():
         is_g2 = short_id in guilds_1e_shorts or short_id in GUILDS_2E_NEW
         if is_c2:
             target_set, target_group = "cornucopia2", "cornucopia"
-            img_url = (
-                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
-                if short_id in CORNUCOPIA_2E_NEW
-                else f"{IMG_BASE}/cornucopia/cornucopia_{short_id}.jpg"
-            )
+            card_id = f"{target_set}_{short_id}"
             de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"cornucopia_{short_id}") or de_by_short.get(short_id) or name
             cornucopia2_cards.append({
-                "id": f"{target_set}_{short_id}",
+                "id": card_id,
                 "shortId": short_id,
                 "setId": target_set,
                 "groupId": target_group,
@@ -402,18 +401,15 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
-                "img": img_url,
+                "img": f"assets/cards/{card_id}.webp",
+                "art": f"assets/art/{card_id}.webp",
             })
         elif is_g2:
             target_set, target_group = "guilds2", "guilds"
-            img_url = (
-                f"{IMG_BASE}/guildscornucopia2add/guildscornucopia2add_{short_id}.jpg"
-                if short_id in GUILDS_2E_NEW
-                else f"{IMG_BASE}/guilds/guilds_{short_id}.jpg"
-            )
+            card_id = f"{target_set}_{short_id}"
             de_name = de_names.get(f"guildscornucopia2_{short_id}") or de_names.get(f"guilds_{short_id}") or de_by_short.get(short_id) or name
             guilds2_cards.append({
-                "id": f"{target_set}_{short_id}",
+                "id": card_id,
                 "shortId": short_id,
                 "setId": target_set,
                 "groupId": target_group,
@@ -421,7 +417,8 @@ def main():
                 "cost": extract_cost(raw),
                 "types": extract_types(raw),
                 "flags": extract_flags(raw),
-                "img": img_url,
+                "img": f"assets/cards/{card_id}.webp",
+                "art": f"assets/art/{card_id}.webp",
             })
 
     sets_out["cornucopia2"] = {

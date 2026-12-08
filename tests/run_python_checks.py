@@ -37,15 +37,49 @@ if m:
         all(len(data["sets"][s]["cards"]) == 13 for s in ("cornucopia", "cornucopia2", "guilds", "guilds2")),
     )
     check(
-        "All cards have EN & DE names and image paths",
+        "All cards, landscapes, and boons have EN & DE names and local WebP img & art paths",
         all(
-            c.get("name", {}).get("en") and c.get("name", {}).get("de") and c.get("img")
+            item.get("name", {}).get("en")
+            and item.get("name", {}).get("de")
+            and str(item.get("img", "")).startswith("assets/cards/")
+            and str(item.get("art", "")).startswith("assets/art/")
             for s in data["sets"].values()
-            for c in s.get("cards", [])
+            for item in (s.get("cards", []) + s.get("landscapes", []) + s.get("boons", []))
         ),
     )
 
-# 2. All local <script src="..."> and <link href="..."> in index.html & tests/index.html exist
+    missing_media = []
+    for s in data["sets"].values():
+        for item in s.get("cards", []) + s.get("landscapes", []) + s.get("boons", []):
+            for key in ("img", "art"):
+                rel = item.get(key)
+                if rel and not (ROOT / rel).exists():
+                    missing_media.append(rel)
+    check(
+        "Every referenced card & art WebP exists on disk",
+        not missing_media,
+        f"{len(missing_media)} missing (e.g. {missing_media[:5]})",
+    )
+
+    missing_set_icons = [
+        f"assets/icons/set_{g['id']}.webp"
+        for g in data["groups"]
+        if not (ROOT / "assets" / "icons" / f"set_{g['id']}.webp").exists()
+    ]
+    check("All 18 expansion icons exist locally", not missing_set_icons, f"missing: {missing_set_icons}")
+
+# 2. Zero external image URLs in runtime JS files, and all referenced local assets exist
+for js_rel in ("js/components.js", "js/app.js"):
+    js_text = (ROOT / js_rel).read_text(encoding="utf-8")
+    ext_imgs = re.findall(r"https?://[^\s\"'`]+\.(?:png|jpg|jpeg|webp|svg)", js_text, re.I)
+    check(f"{js_rel} has zero external image URLs", not ext_imgs, f"found: {ext_imgs[:3]}")
+
+    # Check literal assets/... references (excluding template interpolation ${...})
+    asset_refs = re.findall(r'assets/[A-Za-z0-9_./-]+\.(?:webp|svg|png|jpg)', js_text)
+    missing_refs = sorted({r for r in asset_refs if not (ROOT / r).exists()})
+    check(f"{js_rel} literal assets/ references exist", not missing_refs, f"missing: {missing_refs[:5]}")
+
+# 3. All local <script src="..."> and <link href="..."> in index.html & tests/index.html exist
 for html_rel in ("index.html", "tests/index.html"):
     html_path = ROOT / html_rel
     html = html_path.read_text(encoding="utf-8")
@@ -57,12 +91,13 @@ for html_rel in ("index.html", "tests/index.html"):
     ]
     check(f"{html_rel} local asset references exist", not missing, f"missing: {missing}")
 
-# 3. scripts/build_data.py compiles cleanly
-try:
-    py_compile.compile(str(ROOT / "scripts" / "build_data.py"), doraise=True)
-    check("scripts/build_data.py compiles cleanly", True)
-except py_compile.PyCompileError as exc:
-    check("scripts/build_data.py compiles cleanly", False, str(exc))
+# 4. Python build/fetch scripts compile cleanly
+for script_rel in ("scripts/build_data.py", "scripts/fetch_assets.py"):
+    try:
+        py_compile.compile(str(ROOT / script_rel), doraise=True)
+        check(f"{script_rel} compiles cleanly", True)
+    except py_compile.PyCompileError as exc:
+        check(f"{script_rel} compiles cleanly", False, str(exc))
 
 print(f"\nPython checks: {0 if failures else 'ALL'} passed ({len(failures)} failed)")
 if failures:

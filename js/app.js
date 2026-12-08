@@ -6,27 +6,7 @@
     promoPanelOpen: false
   };
 
-  const SET_ICON_BASE = "https://raw.githubusercontent.com/blakevanlan/KingdomCreator/master/docs/img/Templates-set";
-  const SET_ICON_MAP = {
-    base: "baseset",
-    intrigue: "intrigue",
-    seaside: "seaside",
-    alchemy: "alchemy",
-    prosperity: "prosperity",
-    cornucopia: "cornucopia",
-    hinterlands: "hinterlands",
-    darkages: "darkages",
-    guilds: "guilds",
-    adventures: "adventures",
-    empires: "empires",
-    nocturne: "nocturne",
-    renaissance: "renaissance",
-    menagerie: "menagerie",
-    allies: "allies",
-    plunder: "plunder",
-    risingsun: "risingsun",
-    promos: "promos"
-  };
+  const SET_ICON_BASE = "assets/icons";
 
   const groupMap = new Map(window.DOMINION_DATA.groups.map((g) => [g.id, g]));
 
@@ -97,13 +77,19 @@
     if (!cost) return "";
     const parts = [];
     if (cost.coins > 0 || (cost.potion === 0 && cost.debt === 0)) {
-      parts.push(`<span class="cost-coin" title="Coins">${cost.coins}</span>`);
+      parts.push(
+        `<span class="cost-coin" title="Coins"><img class="cost-icon-bg" src="assets/icons/coin.webp" alt="" aria-hidden="true" /><span class="cost-num">${cost.coins}</span></span>`
+      );
     }
     if (cost.potion > 0) {
-      parts.push(`<span class="cost-potion" title="Potion">🧪</span>`);
+      parts.push(
+        `<span class="cost-potion" title="Potion"><img class="cost-potion-img" src="assets/icons/potion.webp" alt="Potion" /></span>`
+      );
     }
     if (cost.debt > 0) {
-      parts.push(`<span class="cost-debt" title="Debt">${cost.debt}D</span>`);
+      parts.push(
+        `<span class="cost-debt" title="Debt"><img class="cost-icon-bg" src="assets/icons/debt.webp" alt="" aria-hidden="true" /><span class="cost-num">${cost.debt}</span></span>`
+      );
     }
     return parts.join("");
   }
@@ -271,12 +257,11 @@
         renderExpansions();
       });
 
-      const iconSlug = SET_ICON_MAP[group.id] || group.id;
       const iconImg = document.createElement("img");
       iconImg.className = "exp-icon";
       iconImg.alt = "";
       iconImg.setAttribute("aria-hidden", "true");
-      iconImg.src = `${SET_ICON_BASE}/${iconSlug}-small.png`;
+      iconImg.src = `${SET_ICON_BASE}/set_${group.id}.webp`;
       iconImg.onerror = () => {
         iconImg.style.display = "none";
       };
@@ -345,38 +330,17 @@
     renderPoolSummary();
   }
 
-  function getFallbackImgUrls(item) {
-    const urls = [item.img];
-    const sid = item.setId || "";
-    const shortId = item.shortId || "";
-    const prefix = item.kind ? `${item.kind}_` : "";
-    const baseImgRoot = item.img.slice(0, item.img.indexOf("/docs/img/cards/") + "/docs/img/cards/".length);
-
-    if (sid.endsWith("2")) {
-      const baseSet = sid.slice(0, -1);
-      urls.push(`${baseImgRoot}${baseSet}/${baseSet}_${prefix}${shortId}.jpg`);
-    }
-    if (item.groupId === "cornucopia" || item.groupId === "guilds") {
-      urls.push(`${baseImgRoot}guildscornucopia2add/guildscornucopia2add_${prefix}${shortId}.jpg`);
-      urls.push(`${baseImgRoot}cornucopia/cornucopia_${prefix}${shortId}.jpg`);
-      urls.push(`${baseImgRoot}guilds/guilds_${prefix}${shortId}.jpg`);
-    }
-    return urls;
-  }
-
-  function attachImageWithFallback(img, item) {
-    const candidates = getFallbackImgUrls(item);
-    let attempt = 0;
+  function attachImageWithFallback(img, item, useArt = false) {
+    const src = useArt && item.art ? item.art : item.img;
     img.style.display = "block";
     img.onerror = () => {
-      attempt += 1;
-      if (attempt < candidates.length) {
-        img.src = candidates[attempt];
+      if (useArt && item.img && img.src !== item.img) {
+        img.src = item.img;
       } else {
         img.style.display = "none";
       }
     };
-    img.src = candidates[0];
+    img.src = src;
   }
 
   function createCardElement(card, index, { isSpecial = false, specialBadge = null } = {}) {
@@ -582,11 +546,15 @@
           .map((s) => s.name[lang()] || s.name.en)
           .join(", ");
 
+        const iconHtml = item.iconImg
+          ? `<img class="comp-icon-img" src="${escapeHtml(item.iconImg)}" alt="" aria-hidden="true" />`
+          : escapeHtml(item.icon || "");
+
         li.innerHTML = `
-          <div class="comp-icon" aria-hidden="true">${item.icon}</div>
+          <div class="comp-icon" aria-hidden="true">${iconHtml}</div>
           <div style="flex:1; min-width:0;">
             <div class="comp-name">${escapeHtml(item.name[lang()] || item.name.en)}</div>
-            <div class="comp-desc">${escapeHtml(item.desc[lang()] || item.desc.en)}</div>
+            ${(item.desc[lang()] || item.desc.en) ? `<div class="comp-desc">${escapeHtml(item.desc[lang()] || item.desc.en)}</div>` : ""}
             ${sourceNames ? `<div class="comp-sources">${escapeHtml(tr("neededBy"))}: ${escapeHtml(sourceNames)}</div>` : ""}
           </div>
         `;

@@ -92,7 +92,8 @@ window.DOMINION_TESTS = (function () {
             assert(c.name && c.name.en && c.name.de, `${sid}/${c.shortId}: missing EN/DE name`);
             assert(c.cost && typeof c.cost.coins === "number", `${sid}/${c.shortId}: invalid cost`);
             assert(Array.isArray(c.types) && c.types.length > 0, `${sid}/${c.shortId}: missing types`);
-            assert(typeof c.img === "string" && c.img.length > 0, `${sid}/${c.shortId}: missing img`);
+            assert(typeof c.img === "string" && c.img.startsWith("assets/cards/"), `${sid}/${c.shortId}: expected local card img`);
+            assert(typeof c.art === "string" && c.art.startsWith("assets/art/"), `${sid}/${c.shortId}: expected local art img`);
           }
           const seenLs = new Set();
           for (const l of setObj.landscapes || []) {
@@ -100,7 +101,8 @@ window.DOMINION_TESTS = (function () {
             assert(!seenLs.has(l.shortId), `${sid}: duplicate landscape shortId ${l.shortId}`);
             seenLs.add(l.shortId);
             assert(l.name && l.name.en && l.name.de, `${sid}/${l.shortId}: missing EN/DE name`);
-            assert(typeof l.img === "string" && l.img.length > 0, `${sid}/${l.shortId}: missing img`);
+            assert(typeof l.img === "string" && l.img.startsWith("assets/cards/"), `${sid}/${l.shortId}: expected local landscape img`);
+            assert(typeof l.art === "string" && l.art.startsWith("assets/art/"), `${sid}/${l.shortId}: expected local landscape art`);
           }
         }
       });
