@@ -95,6 +95,22 @@
           </select>
         </div>
 
+        <div class="option-field">
+          <label for="opt-image-mode" id="lbl-image-mode">Card Preview</label>
+          <select id="opt-image-mode">
+            <option value="full" id="opt-img-full">Full Card</option>
+            <option value="art" id="opt-img-art">Artwork Only</option>
+            <option value="none" id="opt-img-none">No Image (Text Only)</option>
+          </select>
+        </div>
+
+        <div class="option-field option-checkbox-field">
+          <label class="checkbox-pill" for="opt-show-text">
+            <input type="checkbox" id="opt-show-text" />
+            <span id="lbl-show-text">Show Card Text & Types</span>
+          </label>
+        </div>
+
         <div class="generate-bar">
           <button type="button" id="main-generate-btn" class="btn btn-primary" style="width: 100%;">
             🎲 <span id="main-generate-label">Generate Kingdom</span>
@@ -153,6 +169,7 @@
           <div id="modal-cost" class="card-cost"></div>
         </div>
         <div id="modal-meta" class="modal-detail"></div>
+        <div id="modal-rules" class="modal-rules hidden"></div>
         <div style="display:flex; justify-content:flex-end; margin-top:6px;">
           <button type="button" id="modal-close-btn" class="btn btn-sm">Close</button>
         </div>

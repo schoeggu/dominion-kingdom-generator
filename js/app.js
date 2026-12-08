@@ -33,10 +33,14 @@
     optPlatinum: document.getElementById("opt-platinum"),
     optShelters: document.getElementById("opt-shelters"),
     optSort: document.getElementById("opt-sort"),
+    optImageMode: document.getElementById("opt-image-mode"),
+    optShowText: document.getElementById("opt-show-text"),
     lblLandscapes: document.getElementById("lbl-landscapes"),
     lblPlatinum: document.getElementById("lbl-platinum"),
     lblShelters: document.getElementById("lbl-shelters"),
     lblSort: document.getElementById("lbl-sort"),
+    lblImageMode: document.getElementById("lbl-image-mode"),
+    lblShowText: document.getElementById("lbl-show-text"),
     errorBanner: document.getElementById("error-banner"),
     emptyState: document.getElementById("empty-state"),
     emptyTitle: document.getElementById("empty-title"),
@@ -57,6 +61,7 @@
     modalTitle: document.getElementById("modal-title"),
     modalCost: document.getElementById("modal-cost"),
     modalMeta: document.getElementById("modal-meta"),
+    modalRules: document.getElementById("modal-rules"),
     modalCloseBtn: document.getElementById("modal-close-btn")
   };
 
@@ -115,6 +120,15 @@
       .replace(/"/g, "&quot;");
   }
 
+  function formatRulesHTML(textObj) {
+    const raw = textObj ? textObj[lang()] || textObj.en || "" : "";
+    if (!raw) return "";
+    return raw
+      .split("\n")
+      .map((line) => (line.trim() === "---" ? '<hr class="rules-divider" />' : `<div>${escapeHtml(line)}</div>`))
+      .join("");
+  }
+
   function updateStaticTranslations() {
     document.documentElement.lang = lang();
     document.title = tr("appTitle");
@@ -146,6 +160,12 @@
     document.getElementById("opt-sort-cost").textContent = tr("sortCost");
     document.getElementById("opt-sort-name").textContent = tr("sortName");
     document.getElementById("opt-sort-exp").textContent = tr("sortExpansion");
+
+    els.lblImageMode.textContent = tr("imageModeLabel");
+    document.getElementById("opt-img-full").textContent = tr("imageModeFull");
+    document.getElementById("opt-img-art").textContent = tr("imageModeArt");
+    document.getElementById("opt-img-none").textContent = tr("imageModeNone");
+    els.lblShowText.textContent = tr("showCardTextLabel");
 
     els.emptyTitle.textContent = tr("emptyStateTitle");
     els.emptyDesc.textContent = tr("emptyStateDesc");
@@ -345,38 +365,48 @@
 
   function createCardElement(card, index, { isSpecial = false, specialBadge = null } = {}) {
     const isLocked = !isSpecial && state.lockedShortIds.has(card.shortId);
-    const tile = document.createElement("article");
-    tile.className = `card-tile${isLocked ? " locked" : ""}`;
-
+    const imageMode = state.settings.options.imageMode || "full";
+    const showText = Boolean(state.settings.options.showCardText);
     const pType = primaryCardType(card.types);
     const cardTitle = card.name[lang()] || card.name.en;
     const setLabel = groupName(card.groupId);
 
-    const artWrap = document.createElement("div");
-    artWrap.className = "card-art-wrap";
-    artWrap.title = tr("zoomCard");
-    artWrap.addEventListener("click", () => openModal(card, false, specialBadge));
+    const tile = document.createElement("article");
+    tile.className = `card-tile mode-${imageMode} accent-${pType}${isLocked ? " locked" : ""}`;
 
-    // Styled fallback behind image
-    const fallback = document.createElement("div");
-    fallback.className = `card-fallback type-${pType}`;
-    fallback.innerHTML = `
-      <div class="fallback-title">${escapeHtml(cardTitle)}</div>
-      <div class="fallback-emblem">♛</div>
-      <div class="fallback-types">${escapeHtml(translateTypes(card.types))}</div>
-    `;
-    artWrap.appendChild(fallback);
+    if (imageMode !== "none") {
+      const artWrap = document.createElement("div");
+      artWrap.className = `card-art-wrap${imageMode === "art" ? " art-only" : ""}`;
+      artWrap.title = tr("zoomCard");
+      artWrap.addEventListener("click", () => openModal(card, false, specialBadge));
 
-    const img = document.createElement("img");
-    img.loading = "lazy";
-    img.alt = cardTitle;
-    img.style.position = "relative";
-    img.style.zIndex = "1";
-    attachImageWithFallback(img, card);
-    artWrap.appendChild(img);
+      // Styled fallback behind image
+      const fallback = document.createElement("div");
+      fallback.className = `card-fallback type-${pType}`;
+      fallback.innerHTML = `
+        <div class="fallback-title">${escapeHtml(cardTitle)}</div>
+        <div class="fallback-emblem">♛</div>
+        <div class="fallback-types">${escapeHtml(translateTypes(card.types))}</div>
+      `;
+      artWrap.appendChild(fallback);
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = cardTitle;
+      img.style.position = "relative";
+      img.style.zIndex = "1";
+      attachImageWithFallback(img, card, imageMode === "art");
+      artWrap.appendChild(img);
+      tile.appendChild(artWrap);
+    }
 
     const meta = document.createElement("div");
     meta.className = "card-meta";
+    if (imageMode === "none") {
+      meta.style.cursor = "pointer";
+      meta.title = tr("zoomCard");
+      meta.addEventListener("click", () => openModal(card, false, specialBadge));
+    }
 
     if (specialBadge) {
       const badgeEl = document.createElement("div");
@@ -391,6 +421,21 @@
       <div class="card-cost">${formatCostHTML(card.cost)}</div>
     `;
     meta.appendChild(titleRow);
+
+    if (showText) {
+      const typesEl = document.createElement("div");
+      typesEl.className = "card-types-line";
+      typesEl.textContent = translateTypes(card.types);
+      meta.appendChild(typesEl);
+
+      const rulesHtml = formatRulesHTML(card.text);
+      if (rulesHtml) {
+        const rulesEl = document.createElement("div");
+        rulesEl.className = "card-rules-text";
+        rulesEl.innerHTML = rulesHtml;
+        meta.appendChild(rulesEl);
+      }
+    }
 
     const subRow = document.createElement("div");
     subRow.className = "card-sub-row";
@@ -440,44 +485,56 @@
     }
 
     meta.appendChild(subRow);
-    tile.append(artWrap, meta);
+    tile.appendChild(meta);
     return tile;
   }
 
   function createLandscapeElement(ls) {
+    const imageMode = state.settings.options.imageMode || "full";
+    const showText = Boolean(state.settings.options.showCardText);
     const tile = document.createElement("article");
-    tile.className = "landscape-tile";
+    tile.className = `landscape-tile mode-${imageMode}`;
 
     const title = ls.name[lang()] || ls.name.en;
     const kindLabel = tr(`kinds.${ls.kind}`);
     const setLabel = groupName(ls.groupId);
 
-    const artWrap = document.createElement("div");
-    artWrap.className = "landscape-art-wrap";
-    artWrap.title = tr("zoomCard");
-    artWrap.addEventListener("click", () => openModal(ls, true, kindLabel));
+    if (imageMode !== "none") {
+      const artWrap = document.createElement("div");
+      artWrap.className = `landscape-art-wrap${imageMode === "art" ? " art-only" : ""}`;
+      artWrap.title = tr("zoomCard");
+      artWrap.addEventListener("click", () => openModal(ls, true, kindLabel));
 
-    const fallback = document.createElement("div");
-    fallback.className = "card-fallback";
-    fallback.innerHTML = `
-      <div class="fallback-title">${escapeHtml(title)}</div>
-      <div class="fallback-types">${escapeHtml(kindLabel)}</div>
-    `;
-    artWrap.appendChild(fallback);
+      const fallback = document.createElement("div");
+      fallback.className = "card-fallback";
+      fallback.innerHTML = `
+        <div class="fallback-title">${escapeHtml(title)}</div>
+        <div class="fallback-types">${escapeHtml(kindLabel)}</div>
+      `;
+      artWrap.appendChild(fallback);
 
-    const img = document.createElement("img");
-    img.loading = "lazy";
-    img.alt = title;
-    img.style.position = "relative";
-    img.style.zIndex = "1";
-    attachImageWithFallback(img, ls);
-    artWrap.appendChild(img);
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = title;
+      img.style.position = "relative";
+      img.style.zIndex = "1";
+      attachImageWithFallback(img, ls, imageMode === "art");
+      artWrap.appendChild(img);
+      tile.appendChild(artWrap);
+    }
 
     const meta = document.createElement("div");
     meta.className = "card-meta";
+    if (imageMode === "none") {
+      meta.style.cursor = "pointer";
+      meta.title = tr("zoomCard");
+      meta.addEventListener("click", () => openModal(ls, true, kindLabel));
+    }
+
     const costHtml = ls.cost && (ls.cost.coins > 0 || ls.cost.debt > 0 || ls.cost.potion > 0)
       ? formatCostHTML(ls.cost)
       : "";
+    const rulesHtml = showText ? formatRulesHTML(ls.text) : "";
 
     meta.innerHTML = `
       <div class="card-title-row">
@@ -487,6 +544,7 @@
         </div>
         <div class="card-cost">${costHtml}</div>
       </div>
+      ${rulesHtml ? `<div class="card-rules-text">${rulesHtml}</div>` : ""}
       ${
         ls.traitTarget
           ? `<div class="trait-note">${escapeHtml(tr("traitTarget"))}: <strong>${escapeHtml(ls.traitTarget.name[lang()] || ls.traitTarget.name.en)}</strong></div>`
@@ -502,7 +560,7 @@
       </div>
     `;
 
-    tile.append(artWrap, meta);
+    tile.appendChild(meta);
     return tile;
   }
 
@@ -719,6 +777,15 @@
     if (item.types && item.types.length) metaParts.push(`${tr("typesLabel")}: ${translateTypes(item.types)}`);
     els.modalMeta.textContent = metaParts.join("  •  ");
 
+    const rulesHtml = formatRulesHTML(item.text);
+    if (rulesHtml) {
+      els.modalRules.innerHTML = rulesHtml;
+      els.modalRules.classList.remove("hidden");
+    } else {
+      els.modalRules.innerHTML = "";
+      els.modalRules.classList.add("hidden");
+    }
+
     els.modal.classList.add("open");
   }
 
@@ -754,6 +821,8 @@
     els.optPlatinum.value = state.settings.options.platinum;
     els.optShelters.value = state.settings.options.shelters;
     els.optSort.value = state.settings.options.sortBy;
+    els.optImageMode.value = state.settings.options.imageMode || "full";
+    els.optShowText.checked = Boolean(state.settings.options.showCardText);
   }
 
   function bindEvents() {
@@ -817,6 +886,22 @@
     els.optLandscapes.addEventListener("change", () => {
       state.settings.options.landscapes = els.optLandscapes.value;
       window.DOMINION_STORAGE.saveSettings(state.settings);
+    });
+
+    els.optImageMode.addEventListener("change", () => {
+      state.settings.options.imageMode = els.optImageMode.value;
+      if (els.optImageMode.value === "none" && !state.settings.options.showCardText) {
+        state.settings.options.showCardText = true;
+        els.optShowText.checked = true;
+      }
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderKingdom();
+    });
+
+    els.optShowText.addEventListener("change", () => {
+      state.settings.options.showCardText = els.optShowText.checked;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderKingdom();
     });
     els.optPlatinum.addEventListener("change", () => {
       state.settings.options.platinum = els.optPlatinum.value;

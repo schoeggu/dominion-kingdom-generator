@@ -356,6 +356,62 @@ window.DOMINION_TESTS = (function () {
           else localStorage.setItem("dominion_gen_settings_v1", prev);
         }
       });
+
+      test("Storage defaults and persists imageMode & showCardText options", () => {
+        if (typeof localStorage === "undefined") return;
+        const prev = localStorage.getItem("dominion_gen_settings_v1");
+        try {
+          localStorage.removeItem("dominion_gen_settings_v1");
+          const defaults = S.loadSettings();
+          assertEqual(defaults.options.imageMode, "full", "default imageMode is full");
+          assertEqual(defaults.options.showCardText, false, "default showCardText is false");
+
+          const custom = { ...defaults, options: { ...defaults.options, imageMode: "art", showCardText: true } };
+          S.saveSettings(custom);
+          const loaded = S.loadSettings();
+          assertEqual(loaded.options.imageMode, "art", "imageMode persisted");
+          assertEqual(loaded.options.showCardText, true, "showCardText persisted");
+        } finally {
+          if (prev === null) localStorage.removeItem("dominion_gen_settings_v1");
+          else localStorage.setItem("dominion_gen_settings_v1", prev);
+        }
+      });
+
+      test("Additional components have concise descriptions without boilerplate", () => {
+        const prophecy = fullPool.landscapes.find((l) => l.kind === "prophecy");
+        const project = fullPool.landscapes.find((l) => l.kind === "project");
+        const k = {
+          cards: [
+            cardById.get("alchemist"),
+            cardById.get("baker"),
+            cardById.get("pixie"),
+            cardById.get("necromancer"),
+            cardById.get("marauder"),
+            cardById.get("traderoute"),
+            cardById.get("ranger"),
+            cardById.get("aristocrat"),
+            cardById.get("blackmarket")
+          ],
+          landscapes: [prophecy, project],
+          usePlatinumColony: true,
+          useShelters: true
+        };
+        const comps = C.detect(k);
+        const byId = new Map(comps.map((c) => [c.id, c]));
+
+        // Self-explanatory items have no filler text
+        assertEqual(byId.get("platinum-colony").desc.en, "", "Platinum/Colony has no boilerplate");
+        assertEqual(byId.get("potions").desc.en, "", "Potion has no boilerplate");
+        assertEqual(byId.get("coffers").desc.en, "", "Coffers has no boilerplate");
+
+        // Meaningful setup rules are preserved in EN and DE
+        for (const id of ["shelters", "heirloom-pixie", "zombies", "ruins", "trade-route-mat", "journey-token", "sun-tokens", "wooden-cubes", "black-market-deck"]) {
+          const item = byId.get(id);
+          assert(item, `Expected component ${id}`);
+          assert(item.desc.en.length > 0 && item.desc.de.length > 0, `Component ${id} should keep concise EN & DE setup text`);
+          assert(!/next to the supply|neben dem vorrat/i.test(item.desc.en + " " + item.desc.de), `Component ${id} should not contain filler placement text`);
+        }
+      });
     });
 
     const allTests = suites.flatMap((s) => s.tests);

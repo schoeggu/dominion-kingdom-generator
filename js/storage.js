@@ -34,7 +34,9 @@ window.DOMINION_STORAGE = (function () {
         landscapes: "random",
         platinum: "official",
         shelters: "official",
-        sortBy: "cost"
+        sortBy: "cost",
+        imageMode: "full",
+        showCardText: false
       }
     };
   }

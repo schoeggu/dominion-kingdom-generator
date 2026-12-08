@@ -389,16 +389,7 @@ window.DOMINION_COMPONENTS = (function () {
 
     // 1. Platinum & Colony
     if (kingdom.usePlatinumColony) {
-      addComp(
-        "platinum-colony",
-        "supply",
-        "💎",
-        "Platinum & Colony",
-        "Platin & Kolonie",
-        "Add the Platinum Treasure pile and Colony Victory pile to the Basic Supply.",
-        "Lege Platin (Geld) und Kolonie (Punkte) zusätzlich in den Basisvorrat.",
-        null
-      );
+      addComp("platinum-colony", "supply", "💎", "Platinum & Colony", "Platin & Kolonie", "", "", null);
     }
 
     // 2. Shelters
@@ -424,72 +415,27 @@ window.DOMINION_COMPONENTS = (function () {
 
       // Potions
       if (cost.potion > 0) {
-        addComp(
-          "potions",
-          "supply",
-          "🧪",
-          "Potions",
-          "Tränke",
-          "Add the Potion Treasure pile to the Basic Supply.",
-          "Lege den Trank-Stapel zusätzlich in den Basisvorrat.",
-          item
-        );
+        addComp("potions", "supply", "🧪", "Potions", "Tränke", "", "", item);
       }
 
       // Debt tokens
       if (cost.debt > 0 || SETS.debtEffects.has(sid)) {
-        addComp(
-          "debt-tokens",
-          "tokens",
-          "⬡",
-          "Debt Tokens",
-          "Schuldenmarker",
-          "Keep Debt tokens in the center of the table.",
-          "Lege die Schuldenmarker bereit.",
-          item
-        );
+        addComp("debt-tokens", "tokens", "⬡", "Debt Tokens", "Schuldenmarker", "", "", item);
       }
 
       // Coffers / Metal Coin Tokens
       if (SETS.coffers.has(sid)) {
-        addComp(
-          "coffers",
-          "tokens",
-          "🪙",
-          "Coffers Mat & Metal Coin Tokens",
-          "Taler-Tableau & Metallmünzen",
-          "Give each player a Coffers mat and place Metal Coin tokens in the center.",
-          "Jeder Spieler erhält ein Taler-Tableau; lege die Metallmünzen bereit.",
-          item
-        );
+        addComp("coffers", "tokens", "🪙", "Coffers Mat & Coin Tokens", "Taler-Tableau & Metallmünzen", "", "", item);
       }
 
       // Villagers
       if (SETS.villagers.has(sid)) {
-        addComp(
-          "villagers",
-          "tokens",
-          "👥",
-          "Villagers Mat & Tokens",
-          "Dorfbewohner-Tableau & Marker",
-          "Use the Villagers side of the player mat and Metal Coin tokens.",
-          "Verwende das Dorfbewohner-Tableau und die Metallmünzen.",
-          item
-        );
+        addComp("villagers", "tokens", "👥", "Villagers Mat & Tokens", "Dorfbewohner-Tableau & Marker", "", "", item);
       }
 
       // VP Tokens
       if (SETS.vpTokens.has(sid) || flags.isGathering) {
-        addComp(
-          "vp-tokens",
-          "tokens",
-          "🛡️",
-          "Victory Point (VP) Tokens",
-          "Siegespunkt-Marker (SP)",
-          "Place metal Victory Point tokens in the center of the table.",
-          "Lege die Siegespunkt-Marker aus Metall bereit.",
-          item
-        );
+        addComp("vp-tokens", "tokens", "🛡️", "Victory Point (VP) Tokens", "Siegespunkt-Marker (SP)", "", "", item);
       }
 
       // Loot Deck (Plunder)
@@ -498,106 +444,91 @@ window.DOMINION_COMPONENTS = (function () {
           "loot-deck",
           "piles",
           "💰",
-          "Loot Deck (Plunder)",
-          "Kostbarkeiten-Stapel (Plünderer)",
-          "Shuffle the 30-card Loot deck and place it face down.",
-          "Mische den 30-Karten-Kostbarkeiten-Stapel und lege ihn verdeckt bereit.",
+          "Loot Deck (30 Cards)",
+          "Kostbarkeiten-Stapel (30 Karten)",
+          "Shuffle face down.",
+          "Verdeckt mischen.",
           item
         );
       }
 
       // Seaside mats & tokens
       if (SETS.nativeVillageMat.has(sid)) {
-        addComp("native-village-mat", "mats", "🛖", "Native Village Mat", "Eingeborenendorf-Tableau",
-          "Give each player a Native Village mat.", "Jeder Spieler erhält ein Eingeborenendorf-Tableau.", item);
+        addComp("native-village-mat", "mats", "🛖", "Native Village Mat", "Eingeborenendorf-Tableau", "", "", item);
       }
       if (SETS.islandMat.has(sid)) {
-        addComp("island-mat", "mats", "🏝️", "Island Mat", "Insel-Tableau",
-          "Give each player an Island mat.", "Jeder Spieler erhält ein Insel-Tableau.", item);
+        addComp("island-mat", "mats", "🏝️", "Island Mat", "Insel-Tableau", "", "", item);
       }
       if (SETS.pirateShipMat.has(sid)) {
-        addComp("pirate-ship-mat", "mats", "🏴‍☠️", "Pirate Ship Mat & Coin Tokens", "Piratenschiff-Tableau & Münzen",
-          "Give each player a Pirate Ship mat and coin tokens.", "Jeder Spieler erhält ein Piratenschiff-Tableau samt Münzmarkern.", item);
+        addComp("pirate-ship-mat", "mats", "🏴‍☠️", "Pirate Ship Mat & Coin Tokens", "Piratenschiff-Tableau & Münzen", "", "", item);
       }
       if (SETS.embargoTokens.has(sid)) {
-        addComp("embargo-tokens", "tokens", "⛔", "Embargo Tokens", "Embargo-Marker",
-          "Place Embargo tokens in the center of the table.", "Lege die Embargo-Marker bereit.", item);
+        addComp("embargo-tokens", "tokens", "⛔", "Embargo Tokens", "Embargo-Marker", "", "", item);
       }
       if (SETS.tradeRouteMat.has(sid)) {
         addComp("trade-route-mat", "mats", "🗺️", "Trade Route Mat & Coin Tokens", "Handelsroute-Tableau & Münzen",
-          "Place the Trade Route mat and 1 coin token on each Victory pile.", "Lege das Handelsroute-Tableau und je 1 Münzmarker auf jeden Punktestapel.", item);
+          "Put 1 Coin token on each Victory pile.", "Je 1 Münzmarker auf jeden Punktestapel legen.", item);
       }
 
       // Dark Ages piles
       if (SETS.ruins.has(sid)) {
         addComp("ruins", "supply", "🏚️", "Ruins Pile", "Ruinen-Stapel",
-          "Shuffle the Ruins deck and put 10 cards per player (minus 10) into the Supply.",
-          "Mische die Ruinen und lege 10 Karten pro Spieler (abzüglich 10) in den Vorrat.", item);
+          "Shuffle; use 10 cards per player minus 10 (10 for 2p, 20 for 3p, 30 for 4p).",
+          "Mischen; 10 Karten pro Spieler minus 10 verwenden (10 bei 2 Sp., 20 bei 3 Sp., 30 bei 4 Sp.).", item);
       }
       if (SETS.spoils.has(sid)) {
-        addComp("spoils", "piles", "💎", "Spoils Pile", "Beute-Stapel",
-          "Place the 15 Spoils cards next to the Supply.", "Lege die 15 Beute-Karten neben den Vorrat.", item);
+        addComp("spoils", "piles", "💎", "Spoils (15 Cards)", "Beute (15 Karten)", "", "", item);
       }
       if (SETS.madman.has(sid)) {
-        addComp("madman", "piles", "🤪", "Madman Pile", "Verrückter-Stapel",
-          "Place the 10 Madman cards next to the Supply.", "Lege die 10 Verrückter-Karten neben den Vorrat.", item);
+        addComp("madman", "piles", "🤪", "Madman (10 Cards)", "Verrückter (10 Karten)", "", "", item);
       }
       if (SETS.mercenary.has(sid)) {
-        addComp("mercenary", "piles", "⚔️", "Mercenary Pile", "Söldner-Stapel",
-          "Place the 10 Mercenary cards next to the Supply.", "Lege die 10 Söldner-Karten neben den Vorrat.", item);
+        addComp("mercenary", "piles", "⚔️", "Mercenary (10 Cards)", "Söldner (10 Karten)", "", "", item);
       }
 
       // Cornucopia & Guilds
       if (SETS.prizes.has(sid)) {
-        addComp("prizes", "piles", "🏆", "Prizes (5 Cards)", "Preise (5 Karten)",
-          "Place the 5 unique Prize cards face up next to the Supply.", "Lege die 5 einzigartigen Preiskarten offen neben den Vorrat.", item);
+        addComp("prizes", "piles", "🏆", "Prizes (5 Cards)", "Preise (5 Karten)", "", "", item);
       }
       if (SETS.rewards.has(sid)) {
-        addComp("rewards", "piles", "🎖️", "Rewards (6 Cards)", "Belohnungen (6 Karten)",
-          "Place the 6 Reward cards face up next to the Supply.", "Lege die 6 Belohnungskarten offen neben den Vorrat.", item);
+        addComp("rewards", "piles", "🎖️", "Rewards (6 Cards)", "Belohnungen (6 Karten)", "", "", item);
       }
 
       // Adventures
       if (flags.isReserve || types.includes("Reserve")) {
-        addComp("tavern-mat", "mats", "🍺", "Tavern Mat", "Wirtshaus-Tableau",
-          "Give each player a Tavern mat for Reserve cards.", "Jeder Spieler erhält ein Wirtshaus-Tableau für Reserve-Karten.", item);
+        addComp("tavern-mat", "mats", "🍺", "Tavern Mat", "Wirtshaus-Tableau", "", "", item);
       }
       if (SETS.pageLine.has(sid)) {
         addComp("page-line", "piles", "📜", "Page Upgrade Piles", "Page-Aufwertungsstapel",
-          "Set out Treasure Hunter, Warrior, Hero, and Champion piles.", "Lege Schatzsucher, Krieger, Held und Champion bereit.", item);
+          "Treasure Hunter, Warrior, Hero, Champion.", "Schatzsucher, Krieger, Held, Champion.", item);
       }
       if (SETS.peasantLine.has(sid)) {
         addComp("peasant-line", "piles", "🌾", "Peasant Upgrade Piles", "Kleinbauer-Aufwertungsstapel",
-          "Set out Soldier, Fugitive, Disciple, and Teacher piles.", "Lege Soldat, Flüchtling, Schüler und Lehrer bereit.", item);
+          "Soldier, Fugitive, Disciple, Teacher.", "Soldat, Flüchtling, Schüler, Lehrer.", item);
       }
       if (SETS.journeyToken.has(sid)) {
         addComp("journey-token", "tokens", "🧭", "Journey Token", "Reise-Marker",
-          "Give each player a double-sided Journey token (face up).", "Jeder Spieler erhält einen Reise-Marker (Vorderseite oben).", item);
+          "Start face up.", "Startet mit Vorderseite oben.", item);
       }
       if (SETS.minusCardToken.has(sid)) {
-        addComp("minus-card-token", "tokens", "➖", "-1 Card Token", "-1-Karte-Marker",
-          "Give each player a -1 Card token.", "Jeder Spieler erhält einen -1-Karte-Marker.", item);
+        addComp("minus-card-token", "tokens", "➖", "-1 Card Token", "-1-Karte-Marker", "", "", item);
       }
       if (SETS.minusCoinToken.has(sid)) {
-        addComp("minus-coin-token", "tokens", "➖", "-$1 Coin Token", "-1-Geld-Marker",
-          "Give each player a -$1 token.", "Jeder Spieler erhält einen -1-Geld-Marker.", item);
+        addComp("minus-coin-token", "tokens", "➖", "-$1 Coin Token", "-1-Geld-Marker", "", "", item);
       }
       if (SETS.plusTokens.has(sid)) {
-        addComp("adventure-plus-tokens", "tokens", "➕", "Adventures +1 / Estate Tokens", "Abenteuer-Marker (+1 / Anwesen)",
-          "Give each player the relevant Adventures tokens (+1 Card, +1 Action, +1 Buy, +$1, -2 Cost, or Estate).",
-          "Lege die entsprechenden Abenteuer-Marker bereit (+1 Karte, +1 Aktion, +1 Kauf, +1 Geld, -2 Kosten bzw. Anwesen).", item);
+        addComp("adventure-plus-tokens", "tokens", "➕", "Adventures +1 / Estate Tokens", "Abenteuer-Marker (+1 / Anwesen)", "", "", item);
       }
 
       // Nocturne
       if (flags.isFate || types.includes("Fate")) {
-        addComp("boons", "piles", "✨", "Boons Deck & Will-o'-Wisp", "Gaben-Stapel & Irrlicht",
-          "Shuffle the 12 Boons and place the Will-o'-Wisp pile next to the Supply.",
-          "Mische die 12 Gaben und lege den Irrlicht-Stapel bereit.", item);
+        addComp("boons", "piles", "✨", "Boons Deck (12) & Will-o'-Wisp (12)", "Gaben-Stapel (12) & Irrlicht (12)",
+          "Shuffle the 12 Boons face down.", "Die 12 Gaben verdeckt mischen.", item);
       }
       if (flags.isDoom || types.includes("Doom")) {
-        addComp("hexes", "piles", "💀", "Hexes Deck & States (Deluded / Envious / Miserable)", "Plagen-Stapel & Zustände",
-          "Shuffle the 12 Hexes and set out Deluded/Envious and Miserable/Twice Miserable States.",
-          "Mische die 12 Plagen und lege die Zustände (Verblendet/Neidisch, Elend) bereit.", item);
+        addComp("hexes", "piles", "💀", "Hexes Deck (12) & States", "Plagen-Stapel (12) & Zustände",
+          "Shuffle the 12 Hexes face down; include Deluded/Envious & Miserable.",
+          "Die 12 Plagen verdeckt mischen; Verblendet/Neidisch & Elend bereitlegen.", item);
       }
       if (SETS.heirlooms[sid]) {
         const hl = SETS.heirlooms[sid];
@@ -607,88 +538,69 @@ window.DOMINION_COMPONENTS = (function () {
           "💍",
           `Heirloom: ${hl.en}`,
           `Erbstück: ${hl.de}`,
-          `Replace 1 starting Copper for each player with ${hl.en}.`,
-          `Ersetze 1 Start-Kupfer jedes Spielers durch ${hl.de}.`,
+          `Replace 1 starting Copper per player with ${hl.en}.`,
+          `Ersetze 1 Start-Kupfer pro Spieler durch ${hl.de}.`,
           item
         );
       }
       if (SETS.wish.has(sid)) {
-        addComp("wish", "piles", "🌟", "Wish Pile", "Wunsch-Stapel",
-          "Place the 12 Wish cards next to the Supply.", "Lege die 12 Wunsch-Karten neben den Vorrat.", item);
+        addComp("wish", "piles", "🌟", "Wish (12 Cards)", "Wunsch (12 Karten)", "", "", item);
       }
       if (SETS.bat.has(sid)) {
-        addComp("bat", "piles", "🦇", "Bat Pile", "Fledermaus-Stapel",
-          "Place the 10 Bat cards next to the Supply.", "Lege die 10 Fledermaus-Karten neben den Vorrat.", item);
+        addComp("bat", "piles", "🦇", "Bat (10 Cards)", "Fledermaus (10 Karten)", "", "", item);
       }
       if (SETS.imp.has(sid)) {
-        addComp("imp", "piles", "😈", "Imp Pile", "Kobold-Stapel",
-          "Place the 13 Imp cards next to the Supply.", "Lege die 13 Kobold-Karten neben den Vorrat.", item);
+        addComp("imp", "piles", "😈", "Imp (13 Cards)", "Kobold (13 Karten)", "", "", item);
       }
       if (SETS.ghost.has(sid)) {
-        addComp("ghost", "piles", "👻", "Ghost Pile", "Geist-Stapel",
-          "Place the 6 Ghost cards next to the Supply.", "Lege die 6 Geist-Karten neben den Vorrat.", item);
+        addComp("ghost", "piles", "👻", "Ghost (6 Cards)", "Geist (6 Karten)", "", "", item);
       }
       if (SETS.willOWisp.has(sid)) {
-        addComp("will-o-wisp", "piles", "✨", "Will-o'-Wisp Pile", "Irrlicht-Stapel",
-          "Place the 12 Will-o'-Wisp cards next to the Supply.", "Lege die 12 Irrlicht-Karten neben den Vorrat.", item);
+        addComp("will-o-wisp", "piles", "✨", "Will-o'-Wisp (12 Cards)", "Irrlicht (12 Karten)", "", "", item);
       }
       if (SETS.blackMarket.has(sid)) {
         addComp("black-market-deck", "piles", "🕶️", "Black Market Deck", "Schwarzmarkt-Stapel",
-          "Shuffle at least 15 (up to 60) unused Kingdom cards face down as the Black Market deck.",
-          "Mische mindestens 15 (bis zu 60) ungenutzte Königreichkarten verdeckt als Schwarzmarkt-Stapel.", item);
+          "Shuffle 15–60 unused Kingdom cards face down.",
+          "15–60 ungenutzte Königreichkarten verdeckt mischen.", item);
       }
       if (SETS.zombies.has(sid)) {
-        addComp("zombies", "piles", "🧟", "3 Zombie Cards (in Trash)", "3 Zombie-Karten (im Müll)",
-          "Start the game with Zombie Apprentice, Zombie Mason, and Zombie Spy in the Trash.",
-          "Lege Zombie-Lehrling, Zombie-Maurer und Zombie-Spion zu Spielbeginn auf den Müll.", item);
+        addComp("zombies", "piles", "🧟", "3 Zombie Cards", "3 Zombie-Karten",
+          "Start the game with all 3 Zombies in the Trash.",
+          "Alle 3 Zombies liegen zu Spielbeginn im Müll.", item);
       }
       if (SETS.lostInTheWoods.has(sid)) {
-        addComp("lost-in-the-woods", "mats", "🌲", "Lost in the Woods State", "Zustand: Im Wald verirrt",
-          "Set out the Lost in the Woods State card.", "Lege die Zustandskarte „Im Wald verirrt“ bereit.", item);
+        addComp("lost-in-the-woods", "mats", "🌲", "Lost in the Woods State", "Zustand: Im Wald verirrt", "", "", item);
       }
 
       // Renaissance
       if (SETS.artifacts[sid]) {
         const art = SETS.artifacts[sid];
-        addComp(
-          `artifact-${sid}`,
-          "piles",
-          "🏺",
-          `Artifact: ${art.en}`,
-          `Artefakt: ${art.de}`,
-          `Place the ${art.en} Artifact card(s) in the center.`,
-          `Lege das Artefakt ${art.de} in die Tischmitte.`,
-          item
-        );
+        addComp(`artifact-${sid}`, "piles", "🏺", `Artifact: ${art.en}`, `Artefakt: ${art.de}`, "", "", item);
       }
       if (item.kind === "project") {
-        addComp("wooden-cubes", "tokens", "🟦", "Wooden Player Cubes (Projects)", "Holzwürfel (Projekte)",
-          "Give each player 2 wooden cubes in their color for Projects.",
-          "Jeder Spieler erhält 2 Holzwürfel seiner Farbe für Projekte.", item);
+        addComp("wooden-cubes", "tokens", "🟦", "Wooden Player Cubes", "Holzwürfel (Projekte)",
+          "2 cubes per player.", "2 Holzwürfel pro Spieler.", item);
       }
 
       // Menagerie
       if (SETS.horses.has(sid)) {
-        addComp("horses", "piles", "🐴", "Horses Pile", "Pferde-Stapel",
-          "Place the 30 Horse cards next to the Supply.", "Lege die 30 Pferde-Karten neben den Vorrat.", item);
+        addComp("horses", "piles", "🐴", "Horses (30 Cards)", "Pferde (30 Karten)", "", "", item);
       }
       if (SETS.exileMat.has(sid)) {
-        addComp("exile-mat", "mats", "⛺", "Exile Mat", "Exil-Tableau",
-          "Give each player an Exile mat.", "Jeder Spieler erhält ein Exil-Tableau.", item);
+        addComp("exile-mat", "mats", "⛺", "Exile Mat", "Exil-Tableau", "", "", item);
       }
 
       // Allies
       if (flags.isLiaison || types.includes("Liaison") || item.kind === "ally") {
         addComp("favors", "tokens", "🤝", "Favor Tokens & Mat", "Gefallen-Marker & Tableau",
-          "Give each player a Favor mat and start with 1 Favor token.",
-          "Jeder Spieler erhält ein Gefallen-Tableau und startet mit 1 Gefallen-Marker.", item);
+          "Each player starts with 1 Favor.", "Jeder Spieler startet mit 1 Gefallen.", item);
       }
 
       // Rising Sun
       if (flags.isOmen || types.includes("Omen") || item.kind === "prophecy") {
         addComp("sun-tokens", "tokens", "☀️", "Sun Tokens (Prophecy)", "Sonnen-Marker (Prophezeiung)",
-          "Place Sun tokens on the Prophecy (5 for 2p, 8 for 3p, 10 for 4p, 12 for 5p, 13 for 6p).",
-          "Lege Sonnen-Marker auf die Prophezeiung (5 bei 2 Sp., 8 bei 3 Sp., 10 bei 4 Sp.).", item);
+          "On Prophecy: 5 (2p), 8 (3p), 10 (4p), 12 (5p), 13 (6p).",
+          "Auf der Prophezeiung: 5 (2 Sp.), 8 (3 Sp.), 10 (4 Sp.), 12 (5 Sp.), 13 (6 Sp.).", item);
       }
     }
 
