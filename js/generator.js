@@ -94,7 +94,38 @@ window.DOMINION_GENERATOR = (function () {
    * (Bane, Ferryman, Way of the Mouse, Riverboat, Approaching Army, Druid Boons,
    * Ally for Liaisons, Prophecy for Omens, non-overlapping Trait targets, Obelisk target).
    */
-  function syncSpecials(kingdom, pool) {
+  function cardTriggersComp(card, compId) {
+    if (!window.DOMINION_COMPONENTS) return false;
+    return window.DOMINION_COMPONENTS.detect({ cards: [card], landscapes: [] }).some((c) => c.id === compId);
+  }
+
+  /**
+   * Supported "Force Component / Mechanic" constraint definitions.
+   * kind === "option" forces a kingdom-level option (Platinum/Colony or Shelters);
+   * kind === "card" ensures at least one Kingdom card matches `match(card)`.
+   */
+  const FORCE_COMPONENTS = [
+    { id: "platinum", kind: "option", label: { en: "Platinum & Colony", de: "Platin & Kolonie" } },
+    { id: "shelters", kind: "option", label: { en: "Shelters", de: "Unterschlüpfe" } },
+    { id: "potions", kind: "card", label: { en: "Potions", de: "Tränke" }, match: (c) => (c.cost?.potion || 0) > 0 },
+    { id: "coffers", kind: "card", label: { en: "Coffers", de: "Taler" }, match: (c) => cardTriggersComp(c, "coffers") },
+    { id: "villagers", kind: "card", label: { en: "Villagers", de: "Dorfbewohner" }, match: (c) => cardTriggersComp(c, "villagers") },
+    { id: "debt", kind: "card", label: { en: "Debt", de: "Schulden" }, match: (c) => (c.cost?.debt || 0) > 0 || cardTriggersComp(c, "debt-tokens") },
+    { id: "vp", kind: "card", label: { en: "VP Tokens", de: "Siegespunkt-Marker" }, match: (c) => cardTriggersComp(c, "vp-tokens") },
+    { id: "exile", kind: "card", label: { en: "Exile", de: "Exil" }, match: (c) => cardTriggersComp(c, "exile-mat") },
+    { id: "loot", kind: "card", label: { en: "Loot", de: "Kostbarkeiten" }, match: (c) => cardTriggersComp(c, "loot-deck") },
+    { id: "favors", kind: "card", label: { en: "Favors (Liaison)", de: "Gefallen (Kontakt)" }, match: (c) => Boolean(c.flags?.isLiaison || c.types.includes("Liaison")) },
+    { id: "omens", kind: "card", label: { en: "Sun Tokens (Omen)", de: "Sonnenmarker (Omen)" }, match: (c) => Boolean(c.flags?.isOmen || c.types.includes("Omen")) },
+    { id: "attack", kind: "card", label: { en: "Attack", de: "Angriff" }, match: (c) => c.types.includes("Attack") },
+    { id: "reaction", kind: "card", label: { en: "Reaction", de: "Reaktion" }, match: (c) => c.types.includes("Reaction") },
+    { id: "duration", kind: "card", label: { en: "Duration", de: "Dauer" }, match: (c) => c.types.includes("Duration") },
+    { id: "trasher", kind: "card", label: { en: "Trasher", de: "Entsorger" }, match: (c) => /\btrash\b/i.test(c.text?.en || "") },
+    { id: "plusBuy", kind: "card", label: { en: "+Buy", de: "+Kauf" }, match: (c) => /\+\d+\s+Buy/i.test(c.text?.en || "") },
+    { id: "plusAction", kind: "card", label: { en: "+2 Actions", de: "+2 Aktionen" }, match: (c) => /\+[2-9]\d*\s+Actions?/i.test(c.text?.en || "") }
+  ];
+  const FORCE_COMP_MAP = new Map(FORCE_COMPONENTS.map((fc) => [fc.id, fc]));
+
+  function syncSpecials(kingdom, pool, vetoSet = new Set()) {
     const chosen = kingdom.cards || [];
     const used = new Set(chosen.map((c) => c.shortId));
     const poolCards = pool.cards;
@@ -192,11 +223,15 @@ window.DOMINION_GENERATOR = (function () {
     });
 
     if (hasLiaison && !updatedLandscapes.some((l) => l.kind === "ally")) {
-      const allies = window.DOMINION_DATA.sets.allies?.landscapes.filter((l) => l.kind === "ally") || [];
+      const allies = (window.DOMINION_DATA.sets.allies?.landscapes || []).filter(
+        (l) => l.kind === "ally" && !vetoSet.has(l.shortId)
+      );
       if (allies.length) updatedLandscapes.push(allies[randInt(allies.length)]);
     }
     if (hasOmen && !updatedLandscapes.some((l) => l.kind === "prophecy")) {
-      const prophecies = window.DOMINION_DATA.sets.risingsun?.landscapes.filter((l) => l.kind === "prophecy") || [];
+      const prophecies = (window.DOMINION_DATA.sets.risingsun?.landscapes || []).filter(
+        (l) => l.kind === "prophecy" && !vetoSet.has(l.shortId)
+      );
       if (prophecies.length) updatedLandscapes.push(prophecies[randInt(prophecies.length)]);
     }
 
@@ -270,21 +305,99 @@ window.DOMINION_GENERATOR = (function () {
     };
   }
 
-  function generate(selection, options, lockedCards, enabledPromos) {
-    const pool = buildPool(selection, enabledPromos);
+  function generate(selection, options, lockedCards, enabledPromos, constraints = null) {
+    const rawPool = buildPool(selection, enabledPromos);
+    const vetoSet = new Set(constraints?.vetoedItems || []);
+    const forcedCardIds = Array.from(new Set(constraints?.forcedCards || []));
+    const forcedLandscapeIds = Array.from(new Set(constraints?.forcedLandscapes || []));
+    const forcedComponentIds = Array.from(new Set(constraints?.forcedComponents || []));
+
+    // Filter vetoed cards & landscapes out of the active pool
+    const pool = {
+      cards: rawPool.cards.filter((c) => !vetoSet.has(c.shortId)),
+      landscapes: rawPool.landscapes.filter((l) => !vetoSet.has(l.shortId)),
+      activeSetIds: rawPool.activeSetIds
+    };
+
     if (pool.cards.length < 10) {
       return { error: "errorNotEnoughCards", poolSize: pool.cards.length };
     }
 
-    // Keep locked cards that still exist in the current pool
+    // Validate forced cards vs veto & pool
     const poolByShortId = new Map(pool.cards.map((c) => [c.shortId, c]));
+    const lsByShortId = new Map(pool.landscapes.map((l) => [l.shortId, l]));
+
+    for (const fid of forcedCardIds) {
+      if (vetoSet.has(fid)) {
+        return { error: "errorConstraintConflict", detail: fid };
+      }
+      if (!poolByShortId.has(fid)) {
+        return { error: "errorForcedNotInPool", detail: fid };
+      }
+    }
+    if (forcedCardIds.length > 10) {
+      return { error: "errorTooManyForced", detail: String(forcedCardIds.length) };
+    }
+
+    for (const flid of forcedLandscapeIds) {
+      if (vetoSet.has(flid)) {
+        return { error: "errorConstraintConflict", detail: flid };
+      }
+      if (!lsByShortId.has(flid)) {
+        return { error: "errorForcedNotInPool", detail: flid };
+      }
+    }
+
+    // Forced landscapes validation (at most 1 Way, 1 Ally, 1 Prophecy)
+    const forcedLandscapes = forcedLandscapeIds.map((id) => lsByShortId.get(id));
+    if (forcedLandscapes.filter((l) => l.kind === "way").length > 1) {
+      return { error: "errorMultipleWays" };
+    }
+    if (forcedLandscapes.filter((l) => l.kind === "ally").length > 1) {
+      return { error: "errorMultipleAllies" };
+    }
+    if (forcedLandscapes.filter((l) => l.kind === "prophecy").length > 1) {
+      return { error: "errorMultipleProphecies" };
+    }
+
+    // Build initial kept list: forcedCards first, then valid non-vetoed lockedCards
     const kept = [];
     const usedShortIds = new Set();
+    for (const fid of forcedCardIds) {
+      kept.push(poolByShortId.get(fid));
+      usedShortIds.add(fid);
+    }
     for (const lc of lockedCards || []) {
       if (poolByShortId.has(lc.shortId) && !usedShortIds.has(lc.shortId) && kept.length < 10) {
         kept.push(poolByShortId.get(lc.shortId));
         usedShortIds.add(lc.shortId);
       }
+    }
+
+    // If an Ally or Prophecy was forced, ensure a matching Liaison / Omen is also satisfied
+    const effectiveForcedComps = [...forcedComponentIds];
+    if (forcedLandscapes.some((l) => l.kind === "ally") && !effectiveForcedComps.includes("favors")) {
+      effectiveForcedComps.push("favors");
+    }
+    if (forcedLandscapes.some((l) => l.kind === "prophecy") && !effectiveForcedComps.includes("omens")) {
+      effectiveForcedComps.push("omens");
+    }
+
+    // Satisfy card-based forced components
+    for (const compId of effectiveForcedComps) {
+      const def = FORCE_COMP_MAP.get(compId);
+      if (!def || def.kind !== "card") continue;
+      if (kept.some((c) => def.match(c))) continue;
+
+      const eligible = shuffle(pool.cards.filter((c) => !usedShortIds.has(c.shortId) && def.match(c)));
+      if (!eligible.length) {
+        return { error: "errorForcedComponentUnavailable", detail: compId };
+      }
+      if (kept.length >= 10) {
+        return { error: "errorConstraintConflict", detail: compId };
+      }
+      kept.push(eligible[0]);
+      usedShortIds.add(eligible[0].shortId);
     }
 
     const remainingPool = shuffle(pool.cards.filter((c) => !usedShortIds.has(c.shortId)));
@@ -293,19 +406,24 @@ window.DOMINION_GENERATOR = (function () {
 
     // Landscapes (Events, Landmarks, Projects, Ways, Traits)
     // Allies and Prophecies are triggered ONLY by Liaisons / Omens respectively
+    const forcedGeneral = forcedLandscapes.filter((l) => l.kind !== "ally" && l.kind !== "prophecy");
+    const forcedTriggered = forcedLandscapes.filter((l) => l.kind === "ally" || l.kind === "prophecy");
+    const forcedLsIdsSet = new Set(forcedLandscapes.map((l) => l.shortId));
+
     const generalLandscapes = pool.landscapes.filter(
-      (ls) => ls.kind !== "ally" && ls.kind !== "prophecy"
+      (ls) => ls.kind !== "ally" && ls.kind !== "prophecy" && !forcedLsIdsSet.has(ls.shortId)
     );
     let desiredLandscapes = 0;
     if (options.landscapes === "random") {
-      desiredLandscapes = generalLandscapes.length > 0 ? randInt(3) : 0;
+      desiredLandscapes = generalLandscapes.length + forcedGeneral.length > 0 ? randInt(3) : 0;
     } else {
       desiredLandscapes = parseInt(options.landscapes, 10) || 0;
     }
+    desiredLandscapes = Math.max(desiredLandscapes, forcedGeneral.length);
 
-    const pickedLandscapes = [];
+    const pickedLandscapes = [...forcedGeneral];
     const shuffledLs = shuffle(generalLandscapes);
-    let hasWay = false;
+    let hasWay = pickedLandscapes.some((l) => l.kind === "way");
     for (const ls of shuffledLs) {
       if (pickedLandscapes.length >= desiredLandscapes) break;
       // Official rule: at most 1 Way per game
@@ -313,24 +431,32 @@ window.DOMINION_GENERATOR = (function () {
       if (ls.kind === "way") hasWay = true;
       pickedLandscapes.push(ls);
     }
+    for (const ls of forcedTriggered) {
+      pickedLandscapes.push(ls);
+    }
 
     // Platinum/Colony & Shelters
     const hasProsperitySelected = Boolean(selection.prosperity?.enabled);
     const hasDarkAgesSelected = Boolean(selection.darkages?.enabled);
 
-    const usePlatinumColony =
-      options.platinum === "always"
-        ? true
-        : options.platinum === "never" || !hasProsperitySelected
-        ? false
-        : decideProportional("official", chosen, "prosperity");
+    const forcePlatinum = effectiveForcedComps.includes("platinum");
+    const forceShelters = effectiveForcedComps.includes("shelters");
 
-    const useShelters =
-      options.shelters === "always"
-        ? true
-        : options.shelters === "never" || !hasDarkAgesSelected
-        ? false
-        : decideProportional("official", chosen, "darkages");
+    const usePlatinumColony = forcePlatinum
+      ? true
+      : options.platinum === "always"
+      ? true
+      : options.platinum === "never" || !hasProsperitySelected
+      ? false
+      : decideProportional("official", chosen, "prosperity");
+
+    const useShelters = forceShelters
+      ? true
+      : options.shelters === "always"
+      ? true
+      : options.shelters === "never" || !hasDarkAgesSelected
+      ? false
+      : decideProportional("official", chosen, "darkages");
 
     let kingdom = {
       cards: chosen,
@@ -346,16 +472,22 @@ window.DOMINION_GENERATOR = (function () {
       createdAt: new Date().toISOString()
     };
 
-    kingdom = syncSpecials(kingdom, pool);
+    kingdom = syncSpecials(kingdom, pool, vetoSet);
     kingdom.components = window.DOMINION_COMPONENTS.detect(kingdom);
     return kingdom;
   }
 
   /**
-   * Replace a single card in an existing kingdom with a new unused card from the pool.
+   * Replace a single card in an existing kingdom with a new unused non-vetoed card from the pool.
    */
-  function rerollCard(kingdom, cardIndex, selection, enabledPromos) {
-    const pool = buildPool(selection, enabledPromos);
+  function rerollCard(kingdom, cardIndex, selection, enabledPromos, constraints = null) {
+    const rawPool = buildPool(selection, enabledPromos);
+    const vetoSet = new Set(constraints?.vetoedItems || []);
+    const pool = {
+      cards: rawPool.cards.filter((c) => !vetoSet.has(c.shortId)),
+      landscapes: rawPool.landscapes.filter((l) => !vetoSet.has(l.shortId)),
+      activeSetIds: rawPool.activeSetIds
+    };
     const used = new Set(kingdom.cards.map((c) => c.shortId));
     if (kingdom.bane) used.add(kingdom.bane.shortId);
     if (kingdom.ferrymanCard) used.add(kingdom.ferrymanCard.shortId);
@@ -370,7 +502,7 @@ window.DOMINION_GENERATOR = (function () {
     const updatedCards = [...kingdom.cards];
     updatedCards[cardIndex] = replacement;
 
-    let updated = syncSpecials({ ...kingdom, cards: updatedCards }, pool);
+    let updated = syncSpecials({ ...kingdom, cards: updatedCards }, pool, vetoSet);
     updated.components = window.DOMINION_COMPONENTS.detect(updated);
     return updated;
   }
@@ -400,5 +532,5 @@ window.DOMINION_GENERATOR = (function () {
     return copy;
   }
 
-  return { buildPool, generate, rerollCard, sortCards };
+  return { FORCE_COMPONENTS, buildPool, generate, rerollCard, sortCards };
 })();

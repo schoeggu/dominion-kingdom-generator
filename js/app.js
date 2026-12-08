@@ -3,12 +3,24 @@
     settings: window.DOMINION_STORAGE.loadSettings(),
     kingdom: null,
     lockedShortIds: new Set(),
-    promoPanelOpen: false
+    promoPanelOpen: false,
+    constraintsOpen: false
   };
 
   const SET_ICON_BASE = "assets/icons";
 
   const groupMap = new Map(window.DOMINION_DATA.groups.map((g) => [g.id, g]));
+
+  // Global lookup of all cards and landscapes by shortId for displaying constraint chips
+  const allItemsByShortId = new Map();
+  for (const setObj of Object.values(window.DOMINION_DATA.sets)) {
+    for (const c of setObj.cards || []) {
+      allItemsByShortId.set(c.shortId, { item: c, isLandscape: false });
+    }
+    for (const l of setObj.landscapes || []) {
+      allItemsByShortId.set(l.shortId, { item: l, isLandscape: true });
+    }
+  }
 
   // DOM references
   const els = {
@@ -41,6 +53,19 @@
     lblSort: document.getElementById("lbl-sort"),
     lblImageMode: document.getElementById("lbl-image-mode"),
     lblShowText: document.getElementById("lbl-show-text"),
+    constraintsHeading: document.getElementById("constraints-heading"),
+    constraintsSummary: document.getElementById("constraints-summary"),
+    constraintsClearBtn: document.getElementById("constraints-clear-btn"),
+    constraintsToggleBtn: document.getElementById("constraints-toggle-btn"),
+    constraintsBody: document.getElementById("constraints-body"),
+    constraintsSearch: document.getElementById("constraints-search"),
+    constraintsSearchResults: document.getElementById("constraints-search-results"),
+    lblForcedComponents: document.getElementById("lbl-forced-components"),
+    forcedComponentsGrid: document.getElementById("forced-components-grid"),
+    lblForcedItems: document.getElementById("lbl-forced-items"),
+    forcedItemsList: document.getElementById("forced-items-list"),
+    lblVetoedItems: document.getElementById("lbl-vetoed-items"),
+    vetoedItemsList: document.getElementById("vetoed-items-list"),
     errorBanner: document.getElementById("error-banner"),
     emptyState: document.getElementById("empty-state"),
     emptyTitle: document.getElementById("empty-title"),
@@ -166,6 +191,14 @@
     document.getElementById("opt-img-art").textContent = tr("imageModeArt");
     document.getElementById("opt-img-none").textContent = tr("imageModeNone");
     els.lblShowText.textContent = tr("showCardTextLabel");
+
+    els.constraintsHeading.textContent = tr("constraintsHeading");
+    els.constraintsClearBtn.textContent = tr("constraintsClearAll");
+    els.constraintsSearch.placeholder = tr("constraintsSearchPlaceholder");
+    els.lblForcedComponents.textContent = tr("constraintsComponentsLabel");
+    els.lblForcedItems.textContent = tr("constraintsForcedLabel");
+    els.lblVetoedItems.textContent = tr("constraintsVetoedLabel");
+    renderConstraints();
 
     els.emptyTitle.textContent = tr("emptyStateTitle");
     els.emptyDesc.textContent = tr("emptyStateDesc");
@@ -474,13 +507,36 @@
             state.kingdom,
             realIdx,
             state.settings.selection,
-            state.settings.enabledPromos
+            state.settings.enabledPromos,
+            state.settings.constraints
           );
           renderKingdom();
         }
       });
 
-      actions.append(lockBtn, rerollBtn);
+      const vetoBtn = document.createElement("button");
+      vetoBtn.type = "button";
+      vetoBtn.className = "icon-btn icon-btn-veto";
+      vetoBtn.title = tr("vetoCard");
+      vetoBtn.textContent = "🚫";
+      vetoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        addVetoItem(card.shortId);
+        const realIdx = state.kingdom.cards.findIndex((c) => c.shortId === card.shortId);
+        if (realIdx !== -1) {
+          state.lockedShortIds.delete(card.shortId);
+          state.kingdom = window.DOMINION_GENERATOR.rerollCard(
+            state.kingdom,
+            realIdx,
+            state.settings.selection,
+            state.settings.enabledPromos,
+            state.settings.constraints
+          );
+          renderKingdom();
+        }
+      });
+
+      actions.append(lockBtn, rerollBtn, vetoBtn);
       subRow.appendChild(actions);
     }
 
@@ -793,6 +849,217 @@
     els.modal.classList.remove("open");
   }
 
+  function getConstraints() {
+    if (!state.settings.constraints) {
+      state.settings.constraints = { forcedCards: [], forcedLandscapes: [], forcedComponents: [], vetoedItems: [] };
+    }
+    return state.settings.constraints;
+  }
+
+  function addForcedItem(shortId, isLandscape) {
+    const c = getConstraints();
+    c.vetoedItems = c.vetoedItems.filter((id) => id !== shortId);
+    const list = isLandscape ? c.forcedLandscapes : c.forcedCards;
+    if (!list.includes(shortId)) list.push(shortId);
+    window.DOMINION_STORAGE.saveSettings(state.settings);
+    renderConstraints();
+    renderConstraintSearchResults();
+  }
+
+  function removeForcedItem(shortId) {
+    const c = getConstraints();
+    c.forcedCards = c.forcedCards.filter((id) => id !== shortId);
+    c.forcedLandscapes = c.forcedLandscapes.filter((id) => id !== shortId);
+    window.DOMINION_STORAGE.saveSettings(state.settings);
+    renderConstraints();
+    renderConstraintSearchResults();
+  }
+
+  function addVetoItem(shortId) {
+    const c = getConstraints();
+    c.forcedCards = c.forcedCards.filter((id) => id !== shortId);
+    c.forcedLandscapes = c.forcedLandscapes.filter((id) => id !== shortId);
+    if (!c.vetoedItems.includes(shortId)) c.vetoedItems.push(shortId);
+    window.DOMINION_STORAGE.saveSettings(state.settings);
+    renderConstraints();
+    renderConstraintSearchResults();
+  }
+
+  function removeVetoItem(shortId) {
+    const c = getConstraints();
+    c.vetoedItems = c.vetoedItems.filter((id) => id !== shortId);
+    window.DOMINION_STORAGE.saveSettings(state.settings);
+    renderConstraints();
+    renderConstraintSearchResults();
+  }
+
+  function toggleForcedComponent(compId) {
+    const c = getConstraints();
+    if (c.forcedComponents.includes(compId)) {
+      c.forcedComponents = c.forcedComponents.filter((id) => id !== compId);
+    } else {
+      c.forcedComponents.push(compId);
+    }
+    window.DOMINION_STORAGE.saveSettings(state.settings);
+    renderConstraints();
+  }
+
+  function itemDisplayName(shortId) {
+    const found = allItemsByShortId.get(shortId);
+    if (found) return found.item.name[lang()] || found.item.name.en;
+    const fc = window.DOMINION_GENERATOR.FORCE_COMPONENTS.find((f) => f.id === shortId);
+    if (fc) return fc.label[lang()] || fc.label.en;
+    return shortId;
+  }
+
+  function renderConstraints() {
+    const c = getConstraints();
+    const forcedCount = c.forcedCards.length + c.forcedLandscapes.length + c.forcedComponents.length;
+    const vetoedCount = c.vetoedItems.length;
+
+    els.constraintsToggleBtn.textContent = state.constraintsOpen
+      ? tr("constraintsToggleHide")
+      : tr("constraintsToggleShow");
+    els.constraintsBody.classList.toggle("hidden", !state.constraintsOpen);
+    els.constraintsClearBtn.classList.toggle("hidden", forcedCount === 0 && vetoedCount === 0);
+
+    if (forcedCount === 0 && vetoedCount === 0) {
+      els.constraintsSummary.textContent = tr("constraintsSummaryNone");
+      els.constraintsSummary.classList.remove("has-active");
+    } else {
+      els.constraintsSummary.textContent = tr("constraintsSummary", { forced: forcedCount, vetoed: vetoedCount });
+      els.constraintsSummary.classList.add("has-active");
+    }
+
+    // Force Components toggle chips
+    els.forcedComponentsGrid.innerHTML = "";
+    for (const fc of window.DOMINION_GENERATOR.FORCE_COMPONENTS) {
+      const active = c.forcedComponents.includes(fc.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `constraint-chip comp-chip${active ? " active-force" : ""}`;
+      btn.textContent = `${active ? "✓ " : "+ "}${fc.label[lang()] || fc.label.en}`;
+      btn.addEventListener("click", () => toggleForcedComponent(fc.id));
+      els.forcedComponentsGrid.appendChild(btn);
+    }
+
+    // Active forced cards & landscapes
+    els.forcedItemsList.innerHTML = "";
+    const forcedAll = [
+      ...c.forcedCards.map((id) => ({ id, isLandscape: false })),
+      ...c.forcedLandscapes.map((id) => ({ id, isLandscape: true }))
+    ];
+    if (!forcedAll.length) {
+      els.forcedItemsList.innerHTML = `<span class="chip-empty">—</span>`;
+    } else {
+      for (const entry of forcedAll) {
+        const chip = document.createElement("span");
+        chip.className = "constraint-chip active-force";
+        chip.innerHTML = `<span>${escapeHtml(itemDisplayName(entry.id))}</span>`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "chip-remove";
+        rm.textContent = "×";
+        rm.addEventListener("click", () => removeForcedItem(entry.id));
+        chip.appendChild(rm);
+        els.forcedItemsList.appendChild(chip);
+      }
+    }
+
+    // Active vetoed items
+    els.vetoedItemsList.innerHTML = "";
+    if (!c.vetoedItems.length) {
+      els.vetoedItemsList.innerHTML = `<span class="chip-empty">—</span>`;
+    } else {
+      for (const id of c.vetoedItems) {
+        const chip = document.createElement("span");
+        chip.className = "constraint-chip active-veto";
+        chip.innerHTML = `<span>${escapeHtml(itemDisplayName(id))}</span>`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "chip-remove";
+        rm.textContent = "×";
+        rm.addEventListener("click", () => removeVetoItem(id));
+        chip.appendChild(rm);
+        els.vetoedItemsList.appendChild(chip);
+      }
+    }
+  }
+
+  function renderConstraintSearchResults() {
+    const q = (els.constraintsSearch.value || "").trim().toLowerCase();
+    if (!q) {
+      els.constraintsSearchResults.classList.add("hidden");
+      els.constraintsSearchResults.innerHTML = "";
+      return;
+    }
+
+    const pool = window.DOMINION_GENERATOR.buildPool(state.settings.selection, state.settings.enabledPromos);
+    const c = getConstraints();
+    const candidates = [
+      ...pool.cards.map((item) => ({ item, isLandscape: false })),
+      ...pool.landscapes.map((item) => ({ item, isLandscape: true }))
+    ];
+
+    const matches = candidates
+      .filter(({ item, isLandscape }) => {
+        const en = (item.name.en || "").toLowerCase();
+        const de = (item.name.de || "").toLowerCase();
+        const setLabel = groupName(item.groupId).toLowerCase();
+        const typeStr = isLandscape
+          ? tr(`kinds.${item.kind}`).toLowerCase()
+          : `${(item.types || []).join(" ").toLowerCase()} ${translateTypes(item.types).toLowerCase()}`;
+        return en.includes(q) || de.includes(q) || setLabel.includes(q) || typeStr.includes(q);
+      })
+      .slice(0, 14);
+
+    els.constraintsSearchResults.classList.remove("hidden");
+    els.constraintsSearchResults.innerHTML = "";
+
+    if (!matches.length) {
+      els.constraintsSearchResults.innerHTML = `<div class="search-empty">${escapeHtml(tr("constraintsNoMatches"))}</div>`;
+      return;
+    }
+
+    for (const { item, isLandscape } of matches) {
+      const isForced = isLandscape
+        ? c.forcedLandscapes.includes(item.shortId)
+        : c.forcedCards.includes(item.shortId);
+      const isVetoed = c.vetoedItems.includes(item.shortId);
+
+      const row = document.createElement("div");
+      row.className = "search-result-row";
+
+      const title = item.name[lang()] || item.name.en;
+      const sub = isLandscape ? `${tr(`kinds.${item.kind}`)} • ${groupName(item.groupId)}` : `${translateTypes(item.types)} • ${groupName(item.groupId)}`;
+      row.innerHTML = `
+        <div class="search-result-info">
+          <span class="search-result-name">${escapeHtml(title)}</span>
+          <span class="search-result-sub">${escapeHtml(sub)}</span>
+        </div>
+      `;
+
+      const btns = document.createElement("div");
+      btns.className = "search-result-btns";
+
+      const fBtn = document.createElement("button");
+      fBtn.type = "button";
+      fBtn.className = `btn btn-ghost btn-xs${isForced ? " active-force-btn" : ""}`;
+      fBtn.textContent = tr("constraintsForceBtn");
+      fBtn.addEventListener("click", () => (isForced ? removeForcedItem(item.shortId) : addForcedItem(item.shortId, isLandscape)));
+
+      const vBtn = document.createElement("button");
+      vBtn.type = "button";
+      vBtn.className = `btn btn-ghost btn-xs${isVetoed ? " active-veto-btn" : ""}`;
+      vBtn.textContent = tr("constraintsVetoBtn");
+      vBtn.addEventListener("click", () => (isVetoed ? removeVetoItem(item.shortId) : addVetoItem(item.shortId)));
+
+      btns.append(fBtn, vBtn);
+      row.appendChild(btns);
+      els.constraintsSearchResults.appendChild(row);
+    }
+  }
+
   function handleGenerate() {
     els.errorBanner.classList.add("hidden");
     const lockedCards = state.kingdom
@@ -803,11 +1070,13 @@
       state.settings.selection,
       state.settings.options,
       lockedCards,
-      state.settings.enabledPromos
+      state.settings.enabledPromos,
+      state.settings.constraints
     );
 
     if (result.error) {
-      els.errorBanner.textContent = tr(result.error);
+      const detail = result.detail ? itemDisplayName(result.detail) : "";
+      els.errorBanner.textContent = tr(result.error, { detail });
       els.errorBanner.classList.remove("hidden");
       return;
     }
@@ -903,6 +1172,22 @@
       window.DOMINION_STORAGE.saveSettings(state.settings);
       renderKingdom();
     });
+
+    // Constraints panel toggle, search & clear
+    els.constraintsToggleBtn.addEventListener("click", () => {
+      state.constraintsOpen = !state.constraintsOpen;
+      renderConstraints();
+      if (state.constraintsOpen) els.constraintsSearch.focus();
+    });
+
+    els.constraintsClearBtn.addEventListener("click", () => {
+      state.settings.constraints = { forcedCards: [], forcedLandscapes: [], forcedComponents: [], vetoedItems: [] };
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderConstraints();
+      renderConstraintSearchResults();
+    });
+
+    els.constraintsSearch.addEventListener("input", renderConstraintSearchResults);
     els.optPlatinum.addEventListener("change", () => {
       state.settings.options.platinum = els.optPlatinum.value;
       window.DOMINION_STORAGE.saveSettings(state.settings);

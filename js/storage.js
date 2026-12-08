@@ -37,6 +37,12 @@ window.DOMINION_STORAGE = (function () {
         sortBy: "cost",
         imageMode: "full",
         showCardText: false
+      },
+      constraints: {
+        forcedCards: [],
+        forcedLandscapes: [],
+        forcedComponents: [],
+        vetoedItems: []
       }
     };
   }
@@ -47,11 +53,18 @@ window.DOMINION_STORAGE = (function () {
       const raw = localStorage.getItem(KEYS.settings);
       if (!raw) return defaults;
       const saved = JSON.parse(raw);
+      const sc = saved.constraints || {};
       return {
         lang: saved.lang === "de" ? "de" : "en",
         selection: { ...defaults.selection, ...(saved.selection || {}) },
         enabledPromos: Array.isArray(saved.enabledPromos) ? saved.enabledPromos : defaults.enabledPromos,
-        options: { ...defaults.options, ...(saved.options || {}) }
+        options: { ...defaults.options, ...(saved.options || {}) },
+        constraints: {
+          forcedCards: Array.isArray(sc.forcedCards) ? sc.forcedCards : [],
+          forcedLandscapes: Array.isArray(sc.forcedLandscapes) ? sc.forcedLandscapes : [],
+          forcedComponents: Array.isArray(sc.forcedComponents) ? sc.forcedComponents : [],
+          vetoedItems: Array.isArray(sc.vetoedItems) ? sc.vetoedItems : []
+        }
       };
     } catch {
       return defaults;

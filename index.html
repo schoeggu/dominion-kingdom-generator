@@ -117,6 +117,49 @@
           </button>
         </div>
       </div>
+
+      <!-- Force-Include & Veto Constraints Panel -->
+      <div class="constraints-section">
+        <div class="constraints-bar">
+          <div class="constraints-bar-left">
+            <strong id="constraints-heading">Force-Include & Veto</strong>
+            <span id="constraints-summary" class="constraints-summary">No constraints active</span>
+          </div>
+          <div class="constraints-bar-actions">
+            <button type="button" id="constraints-clear-btn" class="btn btn-ghost btn-sm hidden">Clear all</button>
+            <button type="button" id="constraints-toggle-btn" class="btn btn-ghost btn-sm">Configure</button>
+          </div>
+        </div>
+
+        <div id="constraints-body" class="constraints-body hidden">
+          <div class="constraints-search-wrap">
+            <input
+              type="search"
+              id="constraints-search"
+              class="constraints-search"
+              placeholder="Search cards or landscapes by name, set, or type…"
+              autocomplete="off"
+            />
+            <div id="constraints-search-results" class="constraints-search-results hidden"></div>
+          </div>
+
+          <div class="constraints-group">
+            <div class="constraints-group-label" id="lbl-forced-components">Force Components / Mechanics</div>
+            <div id="forced-components-grid" class="chip-grid"></div>
+          </div>
+
+          <div class="constraints-active-cols">
+            <div class="constraints-group">
+              <div class="constraints-group-label" id="lbl-forced-items">Forced (Must Include)</div>
+              <div id="forced-items-list" class="chip-grid"></div>
+            </div>
+            <div class="constraints-group">
+              <div class="constraints-group-label" id="lbl-vetoed-items">Vetoed (Blacklist)</div>
+              <div id="vetoed-items-list" class="chip-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div id="error-banner" class="error-banner hidden" role="alert"></div>

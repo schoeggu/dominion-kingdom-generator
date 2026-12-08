@@ -419,6 +419,97 @@ window.DOMINION_TESTS = (function () {
       });
     });
 
+    // =========================================================================
+    // 7. PHASE 4: FORCE-INCLUDE & VETO CONSTRAINTS
+    // =========================================================================
+    describe("Force-Include & Veto Constraints", () => {
+      test("forced cards, landscapes, & components are included and vetoed items never appear", () => {
+        const sel = allSelection("both");
+        const constraints = {
+          forcedCards: ["village", "chapel"],
+          forcedLandscapes: ["keep"],
+          forcedComponents: ["attack", "potions", "shelters", "platinum"],
+          vetoedItems: ["witch", "militia", "bandit", "wayofthemouse", "youngwitch"]
+        };
+        for (let i = 0; i < 20; i++) {
+          const k = G.generate(sel, { landscapes: "0", platinum: "never", shelters: "never" }, [], allPromos, constraints);
+          assert(!k.error, `Unexpected error: ${k.error}`);
+          assertEqual(k.cards.length, 10, "always 10 cards");
+          const ids = new Set(k.cards.map((c) => c.shortId));
+          assert(ids.has("village") && ids.has("chapel"), "forced cards present");
+          assert(k.landscapes.some((l) => l.shortId === "keep"), "forced landscape present");
+          assert(k.cards.some((c) => c.types.includes("Attack")), "forced Attack component satisfied");
+          assert(k.cards.some((c) => (c.cost.potion || 0) > 0), "forced Potions component satisfied");
+          assertEqual(k.useShelters, true, "forced Shelters satisfied");
+          assertEqual(k.usePlatinumColony, true, "forced Platinum/Colony satisfied");
+
+          const allUsed = [
+            ...k.cards,
+            ...k.landscapes,
+            k.bane,
+            k.ferrymanCard,
+            k.mouseCard,
+            k.riverboatCard,
+            k.approachingArmyCard
+          ].filter(Boolean);
+          for (const v of constraints.vetoedItems) {
+            assert(!allUsed.some((x) => x.shortId === v), `vetoed item ${v} must never appear`);
+          }
+        }
+      });
+
+      test("constraint solver returns clear errors on conflicts and impossible constraints", () => {
+        const baseOnly = {};
+        for (const g of D.groups) baseOnly[g.id] = { enabled: g.id === "base", edition: "2E" };
+
+        const conflict = G.generate(baseOnly, { landscapes: "0", platinum: "never", shelters: "never" }, [], [], {
+          forcedCards: ["village"],
+          forcedLandscapes: [],
+          forcedComponents: [],
+          vetoedItems: ["village"]
+        });
+        assertEqual(conflict.error, "errorConstraintConflict", "forced + vetoed same card errors");
+
+        const missing = G.generate(baseOnly, { landscapes: "0", platinum: "never", shelters: "never" }, [], [], {
+          forcedCards: ["alchemist"],
+          forcedLandscapes: [],
+          forcedComponents: [],
+          vetoedItems: []
+        });
+        assertEqual(missing.error, "errorForcedNotInPool", "forced card outside selected sets errors");
+
+        const noPotion = G.generate(baseOnly, { landscapes: "0", platinum: "never", shelters: "never" }, [], [], {
+          forcedCards: [],
+          forcedLandscapes: [],
+          forcedComponents: ["potions"],
+          vetoedItems: []
+        });
+        assertEqual(noPotion.error, "errorForcedComponentUnavailable", "impossible forced component errors");
+
+        const twoWays = G.generate(allSelection("2E"), { landscapes: "2", platinum: "never", shelters: "never" }, [], allPromos, {
+          forcedCards: [],
+          forcedLandscapes: ["wayofthepig", "wayoftheowl"],
+          forcedComponents: [],
+          vetoedItems: []
+        });
+        assertEqual(twoWays.error, "errorMultipleWays", "forcing 2 Ways errors");
+      });
+
+      test("rerollCard respects vetoed items", () => {
+        const baseOnly = {};
+        for (const g of D.groups) baseOnly[g.id] = { enabled: g.id === "base", edition: "2E" };
+        const pool = G.buildPool(baseOnly, []);
+        const vetoed = pool.cards.slice(11).map((c) => c.shortId);
+        const allowedSpare = pool.cards[10].shortId;
+        const constraints = { forcedCards: [], forcedLandscapes: [], forcedComponents: [], vetoedItems: vetoed };
+        const k = G.generate(baseOnly, { landscapes: "0", platinum: "never", shelters: "never" }, [], [], constraints);
+        assert(!k.error, "initial generate succeeds");
+        const rerolled = G.rerollCard(k, 0, baseOnly, [], constraints);
+        assert(!vetoed.includes(rerolled.cards[0].shortId), "rerolled card is not vetoed");
+        assert(rerolled.cards.some((c) => c.shortId === allowedSpare), "rerolled picked the non-vetoed spare");
+      });
+    });
+
     const allTests = suites.flatMap((s) => s.tests);
     const passed = allTests.filter((t) => t.pass).length;
     return { suites, total: allTests.length, passed, failed: allTests.length - passed };
