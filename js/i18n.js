@@ -97,7 +97,7 @@ window.DOMINION_I18N = {
     expansionLabel: "Expansion",
     typesLabel: "Types",
     close: "Close",
-    footerCredit: "Dominion is © Rio Grande Games. Card metadata & images via MIT-licensed KingdomCreator dataset.",
+    footerCredit: "Unofficial, non-commercial fan tool. Dominion, card art, icons & texts are © Rio Grande Games / ASS Altenburger. See THIRD_PARTY_NOTICES.md.",
     kinds: {
       event: "Event",
       landmark: "Landmark",
@@ -243,7 +243,7 @@ window.DOMINION_I18N = {
     expansionLabel: "Erweiterung",
     typesLabel: "Typen",
     close: "Schließen",
-    footerCredit: "Dominion ist © Rio Grande Games / ASS Altenburger. Kartendaten & Bilder aus dem MIT-lizenzierten KingdomCreator-Datensatz.",
+    footerCredit: "Inoffizielles, nicht-kommerzielles Fan-Tool. Dominion, Kartenbilder, Symbole & Texte sind © Rio Grande Games / ASS Altenburger. Siehe THIRD_PARTY_NOTICES.md.",
     kinds: {
       event: "Ereignis",
       landmark: "Wahrzeichen",
