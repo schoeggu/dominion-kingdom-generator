@@ -3,10 +3,9 @@
     settings: window.DOMINION_STORAGE.loadSettings(),
     kingdom: null,
     lockedShortIds: new Set(),
-    expansionsOpen: false,
-    displayPrefsOpen: false,
+    setupOpen: false,
+    openMenu: null,
     promoPanelOpen: false,
-    constraintsOpen: false,
     historyOpen: false,
     historyFilter: "all"
   };
@@ -35,18 +34,18 @@
     appSubtitle: document.getElementById("app-subtitle"),
     headerGenBtn: document.getElementById("header-generate-btn"),
     headerGenLabel: document.getElementById("header-generate-label"),
-    mainGenBtn: document.getElementById("main-generate-btn"),
-    mainGenLabel: document.getElementById("main-generate-label"),
     expHeading: document.getElementById("expansions-heading"),
+    expSubHeading: document.getElementById("expansions-subheading"),
     poolSummary: document.getElementById("pool-summary"),
-    expToggleBtn: document.getElementById("expansions-toggle-btn"),
-    expToggleLabel: document.getElementById("expansions-toggle-label"),
-    expBody: document.getElementById("expansions-body"),
+    setupToggleBtn: document.getElementById("setup-toggle-btn"),
+    setupToggleLabel: document.getElementById("setup-toggle-label"),
+    setupBody: document.getElementById("setup-body"),
     expGrid: document.getElementById("expansions-grid"),
-    displayPrefsHeading: document.getElementById("display-prefs-heading"),
-    displayPrefsSummary: document.getElementById("display-prefs-summary"),
-    displayPrefsToggleBtn: document.getElementById("display-prefs-toggle-btn"),
-    displayPrefsBody: document.getElementById("display-prefs-body"),
+    displayMenuBtn: document.getElementById("display-menu-btn"),
+    displayMenuLabel: document.getElementById("display-menu-label"),
+    displayMenuList: document.getElementById("display-menu-list"),
+    sortMenuBtn: document.getElementById("sort-menu-btn"),
+    sortMenuList: document.getElementById("sort-menu-list"),
     promoPanel: document.getElementById("promo-panel"),
     promoHeading: document.getElementById("promo-heading"),
     promoGrid: document.getElementById("promo-grid"),
@@ -58,19 +57,12 @@
     optLandscapes: document.getElementById("opt-landscapes"),
     optPlatinum: document.getElementById("opt-platinum"),
     optShelters: document.getElementById("opt-shelters"),
-    optSort: document.getElementById("opt-sort"),
-    optImageMode: document.getElementById("opt-image-mode"),
-    optShowText: document.getElementById("opt-show-text"),
     lblLandscapes: document.getElementById("lbl-landscapes"),
     lblPlatinum: document.getElementById("lbl-platinum"),
     lblShelters: document.getElementById("lbl-shelters"),
-    lblSort: document.getElementById("lbl-sort"),
-    lblImageMode: document.getElementById("lbl-image-mode"),
-    lblShowText: document.getElementById("lbl-show-text"),
     constraintsHeading: document.getElementById("constraints-heading"),
     constraintsSummary: document.getElementById("constraints-summary"),
     constraintsClearBtn: document.getElementById("constraints-clear-btn"),
-    constraintsToggleBtn: document.getElementById("constraints-toggle-btn"),
     constraintsBody: document.getElementById("constraints-body"),
     constraintsSearch: document.getElementById("constraints-search"),
     constraintsSearchResults: document.getElementById("constraints-search-results"),
@@ -184,8 +176,8 @@
     els.appTitle.textContent = tr("appTitle");
     els.appSubtitle.textContent = tr("appSubtitle");
     els.headerGenLabel.textContent = tr("generateBtn");
-    els.mainGenLabel.textContent = tr("generateBtn");
     els.expHeading.textContent = tr("expansionsHeading");
+    els.expSubHeading.textContent = tr("expansionsSubHeading");
     els.btnSelectAll.textContent = tr("selectAll");
     els.btnBaseOnly.textContent = tr("presetBaseOnly");
     els.btnSelectNone.textContent = tr("selectNone");
@@ -205,19 +197,20 @@
     document.querySelectorAll(".opt-rule-always").forEach((o) => (o.textContent = tr("ruleAlways")));
     document.querySelectorAll(".opt-rule-never").forEach((o) => (o.textContent = tr("ruleNever")));
 
-    els.lblSort.textContent = tr("sortByLabel");
+    els.sortMenuBtn.title = tr("sortByLabel");
+    els.sortMenuBtn.setAttribute("aria-label", tr("sortByLabel"));
     document.getElementById("opt-sort-cost").textContent = tr("sortCost");
     document.getElementById("opt-sort-name").textContent = tr("sortName");
     document.getElementById("opt-sort-exp").textContent = tr("sortExpansion");
 
-    els.lblImageMode.textContent = tr("imageModeLabel");
-    document.getElementById("opt-img-full").textContent = tr("imageModeFull");
-    document.getElementById("opt-img-art").textContent = tr("imageModeArt");
-    document.getElementById("opt-img-none").textContent = tr("imageModeNone");
-    els.lblShowText.textContent = tr("showCardTextLabel");
-    els.displayPrefsHeading.textContent = tr("displayPrefsHeading");
-    renderExpansionsCollapse();
-    renderDisplayPrefs();
+    els.displayMenuLabel.textContent = tr("cardDisplayLabel");
+    document.getElementById("opt-disp-full").textContent = tr("cardDisplayFull");
+    document.getElementById("opt-disp-art").textContent = tr("cardDisplayArt");
+    document.getElementById("opt-disp-art-text").textContent = tr("cardDisplayArtText");
+    document.getElementById("opt-disp-text").textContent = tr("cardDisplayText");
+    document.getElementById("opt-disp-title").textContent = tr("cardDisplayTitle");
+    renderSetupCollapse();
+    renderToolbarMenus();
 
     els.constraintsHeading.textContent = tr("constraintsHeading");
     els.constraintsClearBtn.textContent = tr("constraintsClearAll");
@@ -259,10 +252,17 @@
       state.settings.selection,
       state.settings.enabledPromos
     );
-    els.poolSummary.textContent = tr("selectedCount", {
+    const c = getConstraints();
+    const forcedCount = c.forcedCards.length + c.forcedLandscapes.length + c.forcedComponents.length;
+    const vetoedCount = c.vetoedItems.length;
+    let summary = tr("selectedCount", {
       count: enabledCount,
       cards: pool.cards.length
     });
+    if (forcedCount > 0 || vetoedCount > 0) {
+      summary += ` · ${tr("constraintsSummary", { forced: forcedCount, vetoed: vetoedCount })}`;
+    }
+    els.poolSummary.textContent = summary;
   }
 
   function renderPromoPanel() {
@@ -415,39 +415,44 @@
     renderPoolSummary();
   }
 
-  function renderExpansionsCollapse() {
-    els.expBody.classList.toggle("hidden", !state.expansionsOpen);
-    els.expToggleBtn.setAttribute("aria-expanded", String(state.expansionsOpen));
-    const arrow = state.expansionsOpen ? "▾" : "▸";
-    els.expToggleBtn.firstChild.textContent = `${arrow} `;
-    els.expToggleLabel.textContent = state.expansionsOpen
-      ? tr("expansionsToggleHide")
-      : tr("expansionsToggleShow");
+  function renderSetupCollapse() {
+    els.setupBody.classList.toggle("hidden", !state.setupOpen);
+    els.setupToggleBtn.setAttribute("aria-expanded", String(state.setupOpen));
+    els.setupToggleBtn.classList.toggle("active", state.setupOpen);
+    els.setupToggleLabel.textContent = state.setupOpen
+      ? tr("setupToggleHide")
+      : tr("setupToggleShow");
   }
 
-  function renderDisplayPrefs() {
-    els.displayPrefsBody.classList.toggle("hidden", !state.displayPrefsOpen);
-    els.displayPrefsToggleBtn.setAttribute("aria-expanded", String(state.displayPrefsOpen));
-    els.displayPrefsToggleBtn.textContent = state.displayPrefsOpen
-      ? tr("constraintsToggleHide")
-      : tr("constraintsToggleShow");
+  function renderToolbarMenus() {
+    const curDisplay = state.settings.options.cardDisplay || "full";
+    const curSort = state.settings.options.sortBy || "cost";
 
-    const modeKey =
-      state.settings.options.imageMode === "art"
-        ? "imageModeArt"
-        : state.settings.options.imageMode === "none"
-        ? "imageModeNone"
-        : "imageModeFull";
-    const sortKey =
-      state.settings.options.sortBy === "name"
-        ? "sortName"
-        : state.settings.options.sortBy === "expansion"
-        ? "sortExpansion"
-        : "sortCost";
-    const parts = [tr(modeKey)];
-    if (state.settings.options.showCardText) parts.push(tr("displayPrefsRulesOn"));
-    parts.push(`${tr("sortByLabel")}: ${tr(sortKey)}`);
-    els.displayPrefsSummary.textContent = parts.join(" · ");
+    els.displayMenuList.classList.toggle("hidden", state.openMenu !== "display");
+    els.displayMenuBtn.setAttribute("aria-expanded", String(state.openMenu === "display"));
+    els.displayMenuList.querySelectorAll(".dropdown-item").forEach((btn) => {
+      const active = btn.dataset.display === curDisplay;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", String(active));
+    });
+
+    els.sortMenuList.classList.toggle("hidden", state.openMenu !== "sort");
+    els.sortMenuBtn.setAttribute("aria-expanded", String(state.openMenu === "sort"));
+    els.sortMenuList.querySelectorAll(".dropdown-item").forEach((btn) => {
+      const active = btn.dataset.sort === curSort;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", String(active));
+    });
+  }
+
+  function getCardDisplayFlags() {
+    const mode = state.settings.options.cardDisplay || "full";
+    return {
+      mode,
+      showImage: mode === "full" || mode === "art" || mode === "art-text",
+      isArtOnly: mode === "art" || mode === "art-text",
+      showText: mode === "art-text" || mode === "text"
+    };
   }
 
   function attachImageWithFallback(img, item) {
@@ -477,18 +482,17 @@
 
   function createCardElement(card, index, { isSpecial = false, specialBadge = null } = {}) {
     const isLocked = !isSpecial && state.lockedShortIds.has(card.shortId);
-    const imageMode = state.settings.options.imageMode || "full";
-    const showText = Boolean(state.settings.options.showCardText);
+    const { showImage, isArtOnly, showText } = getCardDisplayFlags();
     const pType = primaryCardType(card.types);
     const cardTitle = card.name[lang()] || card.name.en;
     const setLabel = groupName(card.groupId);
 
     const tile = document.createElement("article");
-    tile.className = `card-tile mode-${imageMode} accent-${pType}${isLocked ? " locked" : ""}`;
+    tile.className = `card-tile${showImage ? "" : " mode-none"} accent-${pType}${isLocked ? " locked" : ""}`;
 
-    if (imageMode !== "none") {
+    if (showImage) {
       const artWrap = document.createElement("div");
-      artWrap.className = `card-art-wrap${imageMode === "art" ? " art-only" : ""}`;
+      artWrap.className = `card-art-wrap${isArtOnly ? " art-only" : ""}`;
       artWrap.title = tr("zoomCard");
       artWrap.addEventListener("click", () => openModal(card, false, specialBadge));
 
@@ -507,14 +511,14 @@
       img.alt = cardTitle;
       img.style.position = "relative";
       img.style.zIndex = "1";
-      attachImageWithFallback(img, card, imageMode === "art");
+      attachImageWithFallback(img, card);
       artWrap.appendChild(img);
       tile.appendChild(artWrap);
     }
 
     const meta = document.createElement("div");
     meta.className = "card-meta";
-    if (imageMode === "none") {
+    if (!showImage) {
       meta.style.cursor = "pointer";
       meta.title = tr("zoomCard");
       meta.addEventListener("click", () => openModal(card, false, specialBadge));
@@ -534,12 +538,13 @@
     `;
     meta.appendChild(titleRow);
 
-    if (showText) {
-      const typesEl = document.createElement("div");
-      typesEl.className = "card-types-line";
-      typesEl.textContent = translateTypes(card.types);
-      meta.appendChild(typesEl);
+    // Card types are always shown
+    const typesEl = document.createElement("div");
+    typesEl.className = "card-types-line";
+    typesEl.textContent = translateTypes(card.types);
+    meta.appendChild(typesEl);
 
+    if (showText) {
       const rulesHtml = formatRulesHTML(card.text);
       if (rulesHtml) {
         const rulesEl = document.createElement("div");
@@ -625,18 +630,17 @@
   }
 
   function createLandscapeElement(ls) {
-    const imageMode = state.settings.options.imageMode || "full";
-    const showText = Boolean(state.settings.options.showCardText);
+    const { showImage, isArtOnly, showText } = getCardDisplayFlags();
     const tile = document.createElement("article");
-    tile.className = `landscape-tile mode-${imageMode}`;
+    tile.className = `landscape-tile${showImage ? "" : " mode-none"}`;
 
     const title = ls.name[lang()] || ls.name.en;
     const kindLabel = tr(`kinds.${ls.kind}`);
     const setLabel = groupName(ls.groupId);
 
-    if (imageMode !== "none") {
+    if (showImage) {
       const artWrap = document.createElement("div");
-      artWrap.className = `landscape-art-wrap${imageMode === "art" ? " art-only" : ""}`;
+      artWrap.className = `landscape-art-wrap${isArtOnly ? " art-only" : ""}`;
       artWrap.title = tr("zoomCard");
       artWrap.addEventListener("click", () => openModal(ls, true, kindLabel));
 
@@ -653,14 +657,14 @@
       img.alt = title;
       img.style.position = "relative";
       img.style.zIndex = "1";
-      attachImageWithFallback(img, ls, imageMode === "art");
+      attachImageWithFallback(img, ls);
       artWrap.appendChild(img);
       tile.appendChild(artWrap);
     }
 
     const meta = document.createElement("div");
     meta.className = "card-meta";
-    if (imageMode === "none") {
+    if (!showImage) {
       meta.style.cursor = "pointer";
       meta.title = tr("zoomCard");
       meta.addEventListener("click", () => openModal(ls, true, kindLabel));
@@ -709,87 +713,66 @@
       return;
     }
 
-    const categoryOrder = ["supply", "tokens", "mats", "piles"];
-    const grouped = new Map();
-    for (const c of components) {
-      if (!grouped.has(c.category)) grouped.set(c.category, []);
-      grouped.get(c.category).push(c);
-    }
+    const list = document.createElement("ul");
+    list.className = "components-flat-grid";
 
-    const wrapper = document.createElement("div");
-    wrapper.className = "components-groups";
+    for (const item of components) {
+      const li = document.createElement("li");
+      li.className = "comp-card";
+      const sourceNames = (item.sources || [])
+        .map((s) => s.name[lang()] || s.name.en)
+        .join(", ");
 
-    for (const cat of categoryOrder) {
-      const items = grouped.get(cat);
-      if (!items || !items.length) continue;
+      const iconHtml = item.iconImg
+        ? `<img class="comp-icon-img" src="${escapeHtml(item.iconImg)}" alt="" aria-hidden="true" />`
+        : escapeHtml(item.icon || "");
 
-      const box = document.createElement("div");
-      box.className = "comp-group";
-      const h3 = document.createElement("h3");
-      h3.textContent = tr(`compCategories.${cat}`);
-      box.appendChild(h3);
-
-      const ul = document.createElement("ul");
-      ul.className = "comp-list";
-
-      for (const item of items) {
-        const li = document.createElement("li");
-        li.className = "comp-item";
-        const sourceNames = (item.sources || [])
-          .map((s) => s.name[lang()] || s.name.en)
-          .join(", ");
-
-        const iconHtml = item.iconImg
-          ? `<img class="comp-icon-img" src="${escapeHtml(item.iconImg)}" alt="" aria-hidden="true" />`
-          : escapeHtml(item.icon || "");
-
-        li.innerHTML = `
+      const descText = item.desc[lang()] || item.desc.en;
+      li.innerHTML = `
+        <div class="comp-card-head">
           <div class="comp-icon" aria-hidden="true">${iconHtml}</div>
-          <div style="flex:1; min-width:0;">
+          <div class="comp-card-text">
             <div class="comp-name">${escapeHtml(item.name[lang()] || item.name.en)}</div>
-            ${(item.desc[lang()] || item.desc.en) ? `<div class="comp-desc">${escapeHtml(item.desc[lang()] || item.desc.en)}</div>` : ""}
+            ${descText ? `<div class="comp-desc">${escapeHtml(descText)}</div>` : ""}
             ${sourceNames ? `<div class="comp-sources">${escapeHtml(tr("neededBy"))}: ${escapeHtml(sourceNames)}</div>` : ""}
           </div>
-        `;
+        </div>
+      `;
 
-        if (item.cardImages && item.cardImages.length > 0) {
-          const thumbs = document.createElement("div");
-          thumbs.className = "comp-card-thumbs";
-          for (const ci of item.cardImages) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `comp-thumb-btn${ci.isLandscape ? " landscape" : ""}`;
-            const ciTitle = ci.name[lang()] || ci.name.en;
-            btn.title = `${ciTitle} — ${tr("zoomCard")}`;
+      if (item.cardImages && item.cardImages.length > 0) {
+        const thumbs = document.createElement("div");
+        thumbs.className = "comp-card-thumbs";
+        for (const ci of item.cardImages) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `comp-thumb-btn${ci.isLandscape ? " landscape" : ""}`;
+          const ciTitle = ci.name[lang()] || ci.name.en;
+          btn.title = `${ciTitle} — ${tr("zoomCard")}`;
 
-            const img = document.createElement("img");
-            img.alt = ciTitle;
-            img.src = ci.img;
-            img.onerror = () => {
-              btn.style.display = "none";
-            };
+          const img = document.createElement("img");
+          img.alt = ciTitle;
+          img.src = ci.img;
+          img.onerror = () => {
+            btn.style.display = "none";
+          };
 
-            const cap = document.createElement("span");
-            cap.className = "comp-thumb-caption";
-            cap.textContent = ciTitle;
+          const cap = document.createElement("span");
+          cap.className = "comp-thumb-caption";
+          cap.textContent = ciTitle;
 
-            btn.append(img, cap);
-            btn.addEventListener("click", () =>
-              openModal({ name: ci.name, img: ci.img }, Boolean(ci.isLandscape), item.name[lang()] || item.name.en)
-            );
-            thumbs.appendChild(btn);
-          }
-          li.children[1].appendChild(thumbs);
+          btn.append(img, cap);
+          btn.addEventListener("click", () =>
+            openModal({ name: ci.name, img: ci.img }, Boolean(ci.isLandscape), item.name[lang()] || item.name.en)
+          );
+          thumbs.appendChild(btn);
         }
-
-        ul.appendChild(li);
+        li.appendChild(thumbs);
       }
 
-      box.appendChild(ul);
-      wrapper.appendChild(box);
+      list.appendChild(li);
     }
 
-    els.componentsContainer.appendChild(wrapper);
+    els.componentsContainer.appendChild(list);
 
     const basicNote = document.createElement("div");
     basicNote.className = "basic-supply-note";
@@ -996,11 +979,8 @@
     const forcedCount = c.forcedCards.length + c.forcedLandscapes.length + c.forcedComponents.length;
     const vetoedCount = c.vetoedItems.length;
 
-    els.constraintsToggleBtn.textContent = state.constraintsOpen
-      ? tr("constraintsToggleHide")
-      : tr("constraintsToggleShow");
-    els.constraintsBody.classList.toggle("hidden", !state.constraintsOpen);
     els.constraintsClearBtn.classList.toggle("hidden", forcedCount === 0 && vetoedCount === 0);
+    renderPoolSummary();
 
     if (forcedCount === 0 && vetoedCount === 0) {
       els.constraintsSummary.textContent = tr("constraintsSummaryNone");
@@ -1274,9 +1254,7 @@
     els.optLandscapes.value = state.settings.options.landscapes;
     els.optPlatinum.value = state.settings.options.platinum;
     els.optShelters.value = state.settings.options.shelters;
-    els.optSort.value = state.settings.options.sortBy;
-    els.optImageMode.value = state.settings.options.imageMode || "full";
-    els.optShowText.checked = Boolean(state.settings.options.showCardText);
+    renderToolbarMenus();
   }
 
   function bindEvents() {
@@ -1291,9 +1269,8 @@
       });
     });
 
-    // Generate buttons
+    // Generate button
     els.headerGenBtn.addEventListener("click", handleGenerate);
-    els.mainGenBtn.addEventListener("click", handleGenerate);
 
     // Quick selection presets
     els.btnSelectAll.addEventListener("click", () => {
@@ -1336,15 +1313,50 @@
       renderExpansions();
     });
 
-    // Collapsible Expansions & Display Preferences toggles
-    els.expToggleBtn.addEventListener("click", () => {
-      state.expansionsOpen = !state.expansionsOpen;
-      renderExpansionsCollapse();
+    // Collapsible unified Kingdom Setup toggle
+    els.setupToggleBtn.addEventListener("click", () => {
+      state.setupOpen = !state.setupOpen;
+      renderSetupCollapse();
     });
 
-    els.displayPrefsToggleBtn.addEventListener("click", () => {
-      state.displayPrefsOpen = !state.displayPrefsOpen;
-      renderDisplayPrefs();
+    // Kingdom toolbar dropdowns (Card Display & Sort By)
+    els.displayMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.openMenu = state.openMenu === "display" ? null : "display";
+      renderToolbarMenus();
+    });
+
+    els.displayMenuList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-display]");
+      if (!btn) return;
+      state.settings.options.cardDisplay = btn.dataset.display;
+      state.openMenu = null;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderToolbarMenus();
+      renderKingdom();
+    });
+
+    els.sortMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.openMenu = state.openMenu === "sort" ? null : "sort";
+      renderToolbarMenus();
+    });
+
+    els.sortMenuList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sort]");
+      if (!btn) return;
+      state.settings.options.sortBy = btn.dataset.sort;
+      state.openMenu = null;
+      window.DOMINION_STORAGE.saveSettings(state.settings);
+      renderToolbarMenus();
+      renderKingdom();
+    });
+
+    document.addEventListener("click", () => {
+      if (state.openMenu) {
+        state.openMenu = null;
+        renderToolbarMenus();
+      }
     });
 
     // Options
@@ -1353,31 +1365,7 @@
       window.DOMINION_STORAGE.saveSettings(state.settings);
     });
 
-    els.optImageMode.addEventListener("change", () => {
-      state.settings.options.imageMode = els.optImageMode.value;
-      if (els.optImageMode.value === "none" && !state.settings.options.showCardText) {
-        state.settings.options.showCardText = true;
-        els.optShowText.checked = true;
-      }
-      window.DOMINION_STORAGE.saveSettings(state.settings);
-      renderDisplayPrefs();
-      renderKingdom();
-    });
-
-    els.optShowText.addEventListener("change", () => {
-      state.settings.options.showCardText = els.optShowText.checked;
-      window.DOMINION_STORAGE.saveSettings(state.settings);
-      renderDisplayPrefs();
-      renderKingdom();
-    });
-
-    // Constraints panel toggle, search & clear
-    els.constraintsToggleBtn.addEventListener("click", () => {
-      state.constraintsOpen = !state.constraintsOpen;
-      renderConstraints();
-      if (state.constraintsOpen) els.constraintsSearch.focus();
-    });
-
+    // Constraints search & clear
     els.constraintsClearBtn.addEventListener("click", () => {
       state.settings.constraints = { forcedCards: [], forcedLandscapes: [], forcedComponents: [], vetoedItems: [] };
       window.DOMINION_STORAGE.saveSettings(state.settings);
@@ -1424,20 +1412,20 @@
       state.settings.options.shelters = els.optShelters.value;
       window.DOMINION_STORAGE.saveSettings(state.settings);
     });
-    els.optSort.addEventListener("change", () => {
-      state.settings.options.sortBy = els.optSort.value;
-      window.DOMINION_STORAGE.saveSettings(state.settings);
-      renderDisplayPrefs();
-      renderKingdom();
-    });
 
-    // Modal close
+    // Modal close & Escape menu close
     els.modalCloseBtn.addEventListener("click", closeModal);
     els.modal.addEventListener("click", (e) => {
       if (e.target === els.modal) closeModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        closeModal();
+        if (state.openMenu) {
+          state.openMenu = null;
+          renderToolbarMenus();
+        }
+      }
     });
   }
 

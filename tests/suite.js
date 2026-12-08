@@ -357,20 +357,32 @@ window.DOMINION_TESTS = (function () {
         }
       });
 
-      test("Storage defaults and persists imageMode & showCardText options", () => {
+      test("Storage defaults, persists cardDisplay modes, and migrates legacy imageMode/showCardText", () => {
         if (typeof localStorage === "undefined") return;
         const prev = localStorage.getItem("dominion_gen_settings_v1");
         try {
           localStorage.removeItem("dominion_gen_settings_v1");
           const defaults = S.loadSettings();
-          assertEqual(defaults.options.imageMode, "full", "default imageMode is full");
-          assertEqual(defaults.options.showCardText, false, "default showCardText is false");
+          assertEqual(defaults.options.cardDisplay, "full", "default cardDisplay is full");
 
-          const custom = { ...defaults, options: { ...defaults.options, imageMode: "art", showCardText: true } };
-          S.saveSettings(custom);
-          const loaded = S.loadSettings();
-          assertEqual(loaded.options.imageMode, "art", "imageMode persisted");
-          assertEqual(loaded.options.showCardText, true, "showCardText persisted");
+          for (const mode of ["full", "art", "art-text", "text", "title"]) {
+            const custom = { ...defaults, options: { ...defaults.options, cardDisplay: mode } };
+            S.saveSettings(custom);
+            assertEqual(S.loadSettings().options.cardDisplay, mode, `cardDisplay '${mode}' persisted`);
+          }
+
+          // Legacy migration from old imageMode + showCardText
+          localStorage.setItem(
+            "dominion_gen_settings_v1",
+            JSON.stringify({ options: { imageMode: "art", showCardText: true } })
+          );
+          assertEqual(S.loadSettings().options.cardDisplay, "art-text", "legacy art+text migrated");
+
+          localStorage.setItem(
+            "dominion_gen_settings_v1",
+            JSON.stringify({ options: { imageMode: "none", showCardText: false } })
+          );
+          assertEqual(S.loadSettings().options.cardDisplay, "title", "legacy none+no-text migrated to title");
         } finally {
           if (prev === null) localStorage.removeItem("dominion_gen_settings_v1");
           else localStorage.setItem("dominion_gen_settings_v1", prev);
@@ -584,8 +596,7 @@ window.DOMINION_TESTS = (function () {
           settings.selection.prosperity = { enabled: false, edition: "2E" };
           settings.selection.promos = { enabled: true, edition: "1E" };
           settings.enabledPromos = ["blackmarket", "saunaavanto"];
-          settings.options.imageMode = "art";
-          settings.options.showCardText = true;
+          settings.options.cardDisplay = "art-text";
           S.saveSettings(settings);
 
           const loaded = S.loadSettings();
@@ -596,8 +607,7 @@ window.DOMINION_TESTS = (function () {
           assertEqual(loaded.selection.prosperity.enabled, false, "prosperity disabled persisted");
           assertEqual(loaded.selection.promos.enabled, true, "promos enabled persisted");
           assertEqual(JSON.stringify(loaded.enabledPromos), JSON.stringify(["blackmarket", "saunaavanto"]), "selected promos persisted");
-          assertEqual(loaded.options.imageMode, "art", "imageMode persisted");
-          assertEqual(loaded.options.showCardText, true, "showCardText persisted");
+          assertEqual(loaded.options.cardDisplay, "art-text", "cardDisplay persisted");
         } finally {
           if (prev === null) localStorage.removeItem("dominion_gen_settings_v1");
           else localStorage.setItem("dominion_gen_settings_v1", prev);

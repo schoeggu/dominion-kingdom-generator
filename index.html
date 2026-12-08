@@ -32,25 +32,34 @@
   </header>
 
   <main class="container">
-    <!-- Expansions & Options Panel -->
+    <!-- Unified Kingdom Setup Panel (collapsed by default) -->
     <section class="panel" aria-labelledby="expansions-heading">
-      <div class="panel-header">
+      <div class="panel-header setup-header">
         <div>
-          <h2 class="panel-title" id="expansions-heading">Expansions & Editions</h2>
+          <h2 class="panel-title" id="expansions-heading">Kingdom Setup</h2>
           <div class="panel-subtitle" id="pool-summary"></div>
         </div>
         <div class="toolbar-actions">
-          <button type="button" class="btn btn-sm" id="expansions-toggle-btn" aria-expanded="false">
-            ▸ <span id="expansions-toggle-label">Select Expansions</span>
+          <button type="button" class="btn btn-setup" id="setup-toggle-btn" aria-expanded="false">
+            <svg class="btn-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 6h12M4 10h12M4 14h12" stroke-linecap="round"/>
+              <circle cx="7" cy="6" r="1.6" fill="currentColor"/>
+              <circle cx="13" cy="10" r="1.6" fill="currentColor"/>
+              <circle cx="9" cy="14" r="1.6" fill="currentColor"/>
+            </svg>
+            <span id="setup-toggle-label">Customize Setup</span>
           </button>
         </div>
       </div>
 
-      <div id="expansions-body" class="expansions-body hidden">
-        <div class="expansions-toolbar">
-          <button type="button" class="btn btn-sm" id="btn-select-all">Select All</button>
-          <button type="button" class="btn btn-sm" id="btn-base-only">Base Only</button>
-          <button type="button" class="btn btn-sm" id="btn-select-none">Clear</button>
+      <div id="setup-body" class="setup-body hidden">
+        <div class="setup-subhead-row">
+          <h3 class="setup-subheading" id="expansions-subheading">Expansions & Editions</h3>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-sm" id="btn-select-all">Select All</button>
+            <button type="button" class="btn btn-sm" id="btn-base-only">Base Only</button>
+            <button type="button" class="btn btn-sm" id="btn-select-none">Clear</button>
+          </div>
         </div>
 
         <div id="expansions-grid" class="expansions-grid"></div>
@@ -66,124 +75,76 @@
           </div>
           <div id="promo-grid" class="promo-grid"></div>
         </div>
-      </div>
 
-      <div class="options-row">
-        <div class="option-field">
-          <label for="opt-landscapes" id="lbl-landscapes">Landscapes</label>
-          <select id="opt-landscapes">
-            <option value="random" id="opt-ls-random">Random (0–2)</option>
-            <option value="0" id="opt-ls-0">None (0)</option>
-            <option value="1" id="opt-ls-1">1 Landscape</option>
-            <option value="2" id="opt-ls-2">2 Landscapes</option>
-          </select>
-        </div>
-
-        <div class="option-field">
-          <label for="opt-platinum" id="lbl-platinum">Platinum & Colony</label>
-          <select id="opt-platinum">
-            <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
-            <option value="always" class="opt-rule-always">Always Include</option>
-            <option value="never" class="opt-rule-never">Never Include</option>
-          </select>
-        </div>
-
-        <div class="option-field">
-          <label for="opt-shelters" id="lbl-shelters">Shelters</label>
-          <select id="opt-shelters">
-            <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
-            <option value="always" class="opt-rule-always">Always Include</option>
-            <option value="never" class="opt-rule-never">Never Include</option>
-          </select>
-        </div>
-
-        <div class="generate-bar">
-          <button type="button" id="main-generate-btn" class="btn btn-primary" style="width: 100%;">
-            🎲 <span id="main-generate-label">Generate Kingdom</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Display Preferences (collapsible) -->
-      <div class="collapsible-section display-prefs-section">
-        <div class="constraints-bar">
-          <div class="constraints-bar-left">
-            <strong id="display-prefs-heading">Display Preferences</strong>
-            <span id="display-prefs-summary" class="constraints-summary"></span>
+        <!-- Rule & Landscape Options -->
+        <div class="options-row">
+          <div class="option-field">
+            <label for="opt-landscapes" id="lbl-landscapes">Landscapes</label>
+            <select id="opt-landscapes">
+              <option value="random" id="opt-ls-random">Random (0–2)</option>
+              <option value="0" id="opt-ls-0">None (0)</option>
+              <option value="1" id="opt-ls-1">1 Landscape</option>
+              <option value="2" id="opt-ls-2">2 Landscapes</option>
+            </select>
           </div>
-          <div class="constraints-bar-actions">
-            <button type="button" id="display-prefs-toggle-btn" class="btn btn-ghost btn-sm" aria-expanded="false">Configure</button>
+
+          <div class="option-field">
+            <label for="opt-platinum" id="lbl-platinum">Platinum & Colony</label>
+            <select id="opt-platinum">
+              <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
+              <option value="always" class="opt-rule-always">Always Include</option>
+              <option value="never" class="opt-rule-never">Never Include</option>
+            </select>
+          </div>
+
+          <div class="option-field">
+            <label for="opt-shelters" id="lbl-shelters">Shelters</label>
+            <select id="opt-shelters">
+              <option value="official" class="opt-rule-official">Official Rule (Proportional)</option>
+              <option value="always" class="opt-rule-always">Always Include</option>
+              <option value="never" class="opt-rule-never">Never Include</option>
+            </select>
           </div>
         </div>
 
-        <div id="display-prefs-body" class="display-prefs-body hidden">
-          <div class="options-row display-prefs-row">
-            <div class="option-field">
-              <label for="opt-image-mode" id="lbl-image-mode">Card Preview</label>
-              <select id="opt-image-mode">
-                <option value="full" id="opt-img-full">Full Card</option>
-                <option value="art" id="opt-img-art">Artwork Only</option>
-                <option value="none" id="opt-img-none">No Image (Text Only)</option>
-              </select>
+        <!-- Force-Include & Veto Constraints -->
+        <div class="constraints-section">
+          <div class="constraints-bar">
+            <div class="constraints-bar-left">
+              <strong id="constraints-heading">Force-Include & Veto</strong>
+              <span id="constraints-summary" class="constraints-summary">No constraints active</span>
             </div>
-
-            <div class="option-field">
-              <label for="opt-sort" id="lbl-sort">Sort Kingdom By</label>
-              <select id="opt-sort">
-                <option value="cost" id="opt-sort-cost">Cost</option>
-                <option value="name" id="opt-sort-name">Name</option>
-                <option value="expansion" id="opt-sort-exp">Expansion</option>
-              </select>
-            </div>
-
-            <div class="option-field option-checkbox-field">
-              <label class="checkbox-pill" for="opt-show-text">
-                <input type="checkbox" id="opt-show-text" />
-                <span id="lbl-show-text">Show Card Text & Types</span>
-              </label>
+            <div class="constraints-bar-actions">
+              <button type="button" id="constraints-clear-btn" class="btn btn-ghost btn-sm hidden">Clear all</button>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Force-Include & Veto Constraints Panel -->
-      <div class="constraints-section">
-        <div class="constraints-bar">
-          <div class="constraints-bar-left">
-            <strong id="constraints-heading">Force-Include & Veto</strong>
-            <span id="constraints-summary" class="constraints-summary">No constraints active</span>
-          </div>
-          <div class="constraints-bar-actions">
-            <button type="button" id="constraints-clear-btn" class="btn btn-ghost btn-sm hidden">Clear all</button>
-            <button type="button" id="constraints-toggle-btn" class="btn btn-ghost btn-sm">Configure</button>
-          </div>
-        </div>
+          <div id="constraints-body" class="constraints-body">
+            <div class="constraints-search-wrap">
+              <input
+                type="search"
+                id="constraints-search"
+                class="constraints-search"
+                placeholder="Search cards or landscapes by name, set, or type…"
+                autocomplete="off"
+              />
+              <div id="constraints-search-results" class="constraints-search-results hidden"></div>
+            </div>
 
-        <div id="constraints-body" class="constraints-body hidden">
-          <div class="constraints-search-wrap">
-            <input
-              type="search"
-              id="constraints-search"
-              class="constraints-search"
-              placeholder="Search cards or landscapes by name, set, or type…"
-              autocomplete="off"
-            />
-            <div id="constraints-search-results" class="constraints-search-results hidden"></div>
-          </div>
-
-          <div class="constraints-group">
-            <div class="constraints-group-label" id="lbl-forced-components">Force Components / Mechanics</div>
-            <div id="forced-components-grid" class="chip-grid"></div>
-          </div>
-
-          <div class="constraints-active-cols">
             <div class="constraints-group">
-              <div class="constraints-group-label" id="lbl-forced-items">Forced (Must Include)</div>
-              <div id="forced-items-list" class="chip-grid"></div>
+              <div class="constraints-group-label" id="lbl-forced-components">Force Components / Mechanics</div>
+              <div id="forced-components-grid" class="chip-grid"></div>
             </div>
-            <div class="constraints-group">
-              <div class="constraints-group-label" id="lbl-vetoed-items">Vetoed (Blacklist)</div>
-              <div id="vetoed-items-list" class="chip-grid"></div>
+
+            <div class="constraints-active-cols">
+              <div class="constraints-group">
+                <div class="constraints-group-label" id="lbl-forced-items">Forced (Must Include)</div>
+                <div id="forced-items-list" class="chip-grid"></div>
+              </div>
+              <div class="constraints-group">
+                <div class="constraints-group-label" id="lbl-vetoed-items">Vetoed (Blacklist)</div>
+                <div id="vetoed-items-list" class="chip-grid"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -216,7 +177,37 @@
     <section id="kingdom-section" class="panel hidden" aria-labelledby="kingdom-heading">
       <div class="panel-header">
         <h2 class="panel-title" id="kingdom-heading">Kingdom Cards</h2>
-        <div class="toolbar-actions">
+        <div class="toolbar-actions kingdom-toolbar">
+          <div class="toolbar-dropdown" id="display-dropdown">
+            <button type="button" class="btn btn-sm" id="display-menu-btn" aria-haspopup="menu" aria-expanded="false">
+              <svg class="btn-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <rect x="3" y="3" width="14" height="14" rx="2"/>
+                <path d="M3 10.5h14M6.5 13.5h7"/>
+              </svg>
+              <span id="display-menu-label">Card Display</span>
+            </button>
+            <div class="dropdown-menu hidden" id="display-menu-list" role="menu">
+              <button type="button" class="dropdown-item" role="menuitemradio" data-display="full" id="opt-disp-full">Full Card</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-display="art" id="opt-disp-art">Art Only</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-display="art-text" id="opt-disp-art-text">Art &amp; Card Text</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-display="text" id="opt-disp-text">Card Text</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-display="title" id="opt-disp-title">Title Only</button>
+            </div>
+          </div>
+
+          <div class="toolbar-dropdown" id="sort-dropdown">
+            <button type="button" class="btn btn-sm btn-icon-only" id="sort-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Sort Kingdom By" title="Sort Kingdom By">
+              <svg class="btn-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 4v12M6.5 16l-3-3M6.5 16l3-3M13.5 16V4M13.5 4l-3 3M13.5 4l3 3"/>
+              </svg>
+            </button>
+            <div class="dropdown-menu hidden" id="sort-menu-list" role="menu">
+              <button type="button" class="dropdown-item" role="menuitemradio" data-sort="cost" id="opt-sort-cost">Cost</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-sort="name" id="opt-sort-name">Name</button>
+              <button type="button" class="dropdown-item" role="menuitemradio" data-sort="expansion" id="opt-sort-exp">Expansion</button>
+            </div>
+          </div>
+
           <button type="button" class="btn btn-sm" id="share-kingdom-btn">🔗 <span id="share-kingdom-label">Copy Share Link</span></button>
         </div>
       </div>

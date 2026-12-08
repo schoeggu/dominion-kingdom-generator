@@ -35,8 +35,7 @@ window.DOMINION_STORAGE = (function () {
         platinum: "official",
         shelters: "official",
         sortBy: "cost",
-        imageMode: "full",
-        showCardText: false
+        cardDisplay: "full"
       },
       constraints: {
         forcedCards: [],
@@ -78,11 +77,33 @@ window.DOMINION_STORAGE = (function () {
         ? saved.enabledPromos.filter((id) => validPromoSet.has(id))
         : defaults.enabledPromos;
 
+      const validDisplays = ["full", "art", "art-text", "text", "title"];
+      const savedOpts = saved.options && typeof saved.options === "object" ? saved.options : {};
+      let cardDisplay = defaults.options.cardDisplay;
+      if (validDisplays.includes(savedOpts.cardDisplay)) {
+        cardDisplay = savedOpts.cardDisplay;
+      } else if (savedOpts.imageMode) {
+        // Migrate legacy imageMode + showCardText
+        if (savedOpts.imageMode === "art") {
+          cardDisplay = savedOpts.showCardText ? "art-text" : "art";
+        } else if (savedOpts.imageMode === "none") {
+          cardDisplay = savedOpts.showCardText === false ? "title" : "text";
+        } else {
+          cardDisplay = "full";
+        }
+      }
+
       return {
         lang: saved.lang === "de" ? "de" : "en",
         selection,
         enabledPromos,
-        options: { ...defaults.options, ...(saved.options || {}) },
+        options: {
+          landscapes: savedOpts.landscapes || defaults.options.landscapes,
+          platinum: savedOpts.platinum || defaults.options.platinum,
+          shelters: savedOpts.shelters || defaults.options.shelters,
+          sortBy: savedOpts.sortBy || defaults.options.sortBy,
+          cardDisplay
+        },
         constraints: {
           forcedCards: Array.isArray(sc.forcedCards) ? sc.forcedCards : [],
           forcedLandscapes: Array.isArray(sc.forcedLandscapes) ? sc.forcedLandscapes : [],
